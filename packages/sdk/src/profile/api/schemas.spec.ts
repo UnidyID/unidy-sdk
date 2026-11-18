@@ -61,4 +61,35 @@ describe("UserProfileSchema", () => {
 
     expect(parsed.first_name.readonly).toBeUndefined();
   });
+
+  it("ignores extra keys at every level and strips them from the parsed profile", () => {
+    const payload = profilePayload();
+    const radioOption = { value: "mr", label: "Mr", checked: false };
+    const response = {
+      ...payload,
+      extra: true,
+      first_name: { ...payload.first_name, extra: true },
+      salutation: { ...payload.salutation, radio_options: [{ ...radioOption, extra: true }] },
+      custom_attributes: {
+        favorite_nut: {
+          ...text("favorite_nut", "hazelnut"),
+          readonly: false,
+          options: [{ value: "hazelnut", label: "Hazelnut", extra: true }],
+          extra: true,
+        },
+      },
+    };
+
+    const parsed = UserProfileSchema.parse(response) as Record<string, unknown>;
+
+    expect(parsed.extra).toBeUndefined();
+    expect((parsed.first_name as Record<string, unknown>).extra).toBeUndefined();
+    expect(parsed.first_name).toMatchObject({ value: "Jane" });
+  });
+
+  it("rejects invalid values for known fields", () => {
+    const payload = profilePayload();
+
+    expect(UserProfileSchema.safeParse({ ...payload, first_name: { ...payload.first_name, value: 42 } }).success).toBe(false);
+  });
 });
