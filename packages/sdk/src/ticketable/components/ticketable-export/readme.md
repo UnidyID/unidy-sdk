@@ -11,7 +11,7 @@
 | --------------------- | ------------ | -------------------------------------------------------------------- | -------------------------------------- | ----------- |
 | `componentClassName`  | `class-name` | CSS classes to apply to the button element.                          | `string`                               | `undefined` |
 | `exportable`          | `exportable` | Whether the export is available. Set to false to disable the button. | `boolean`                              | `true`      |
-| `format` _(required)_ | `format`     | The export format (pdf or pkpass).                                   | `"google_wallet" \| "pdf" \| "pkpass"` | `undefined` |
+| `format` _(required)_ | `format`     | The export format (pdf, pkpass or google_wallet).                    | `"google_wallet" \| "pdf" \| "pkpass"` | `undefined` |
 
 
 ## Events
