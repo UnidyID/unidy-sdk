@@ -2,7 +2,7 @@ import * as z from "zod";
 import { PaginationMetaSchema } from "../../api/shared";
 
 // Export format and link response schemas
-export const ExportFormat = z.enum(["pdf", "pkpass"]);
+export const ExportFormat = z.enum(["pdf", "pkpass", "google_wallet"]);
 export type ExportFormat = z.infer<typeof ExportFormat>;
 
 export const ExportLinkResponseSchema = z.object({
@@ -38,6 +38,8 @@ export const TicketableSchema = z.object({
   title: z.string(),
   reference: z.string(),
   exportable_to_wallet: z.boolean(),
+  // Absent on backends that do not send it yet.
+  export_formats: z.array(z.string()).optional(),
   state: z.string(),
   created_at: dateTransformer, // ISO8601(3) -> Date
   updated_at: dateTransformer, // ISO8601(3) -> Date
