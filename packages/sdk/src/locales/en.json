@@ -80,6 +80,7 @@
     "authentication_failed": "Authentication failed",
     "bad_request": "Bad request",
     "cannot_finalize": "Cannot complete registration. Please fill in all required fields",
+    "cannot_finalize_missing_fields": "Registration can't be completed because these required fields are missing: {{fields}}. Please contact support.",
     "captcha_execution_failed": "Security verification failed. Please try again",
     "captcha_score_too_low": "Security verification failed. Please try again",
     "captcha_token_missing": "Please complete the security verification",
