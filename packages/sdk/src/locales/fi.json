@@ -80,6 +80,7 @@
     "authentication_failed": "Todennus epäonnistui",
     "bad_request": "Virheellinen pyyntö",
     "cannot_finalize": "Rekisteröitymistä ei voi viimeistellä. Täytä kaikki pakolliset kentät",
+    "cannot_finalize_missing_fields": "Rekisteröitymistä ei voi viimeistellä, koska nämä pakolliset kentät puuttuvat: {{fields}}. Ota yhteyttä tukeen.",
     "captcha_execution_failed": "Turvatarkistus epäonnistui. Yritä uudelleen",
     "captcha_score_too_low": "Turvatarkistus epäonnistui. Yritä uudelleen",
     "captcha_token_missing": "Suorita turvatarkistus",

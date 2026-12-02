@@ -195,7 +195,12 @@ export class RegistrationHelpers {
     if (error) {
       if (error === "cannot_finalize") {
         // Handle missing requirements
-        const cannotFinalizeResponse = response as { missing_fields?: string[]; email_missing?: boolean; auth_method_missing?: boolean };
+        const cannotFinalizeResponse = response as {
+          missing_fields?: string[];
+          missing_field_details?: { field: string; label: string }[];
+          email_missing?: boolean;
+          auth_method_missing?: boolean;
+        };
         if (cannotFinalizeResponse.email_missing) {
           registrationStore.setFieldError("email", "email_required");
         }
@@ -206,6 +211,13 @@ export class RegistrationHelpers {
           for (const field of cannotFinalizeResponse.missing_fields) {
             registrationStore.setFieldError(field, "field_required");
           }
+        }
+        const unrenderedLabels = this.unrenderedFieldLabels(cannotFinalizeResponse.missing_field_details);
+        if (unrenderedLabels.length) {
+          registrationStore.setGlobalError(
+            "registration",
+            t("errors.cannot_finalize_missing_fields", { fields: unrenderedLabels.join(", ") }),
+          );
         }
         return false;
       }
@@ -230,6 +242,17 @@ export class RegistrationHelpers {
     }
 
     return true;
+  }
+
+  /** Labels of the required fields that have no `u-field` or `u-raw-field` on the page, so the user cannot fill them in. */
+  private unrenderedFieldLabels(details: { field: string; label: string }[] = []): string[] {
+    const rendered = new Set(
+      Array.from(
+        document.querySelectorAll<HTMLUFieldElement | HTMLURawFieldElement>("u-registration-root u-field, u-registration-root u-raw-field"),
+        (element) => element.field,
+      ),
+    );
+    return details.filter(({ field }) => !rendered.has(field)).map(({ label }) => label);
   }
 
   /**

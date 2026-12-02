@@ -73,6 +73,7 @@
     "authentication_failed": "Autentisering misslyckades",
     "bad_request": "Ogiltig begäran",
     "cannot_finalize": "Kan inte slutföra registreringen. Fyll i alla obligatoriska fält",
+    "cannot_finalize_missing_fields": "Registreringen kan inte slutföras eftersom dessa obligatoriska fält saknas: {{fields}}. Kontakta supporten.",
     "code_expired": "Verifieringskoden har gått ut. Begär en ny",
     "connection_failed": "Kunde inte ansluta till Unidy-servern",
     "email_already_registered": "Denna e-postadress är redan registrerad. Logga in istället",
