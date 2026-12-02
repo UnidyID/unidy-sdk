@@ -244,13 +244,14 @@ export class RegistrationHelpers {
     return true;
   }
 
-  /** Labels of the required fields that have no `u-field` or `u-raw-field` on the page, so the user cannot fill them in. */
+  /** Labels of the required fields that have no `u-field` or `u-raw-field` on the active page, so the user cannot fill them in. */
   private unrenderedFieldLabels(details: { field: string; label: string }[] = []): string[] {
     const rendered = new Set(
       Array.from(
         document.querySelectorAll<HTMLUFieldElement | HTMLURawFieldElement>("u-registration-root u-field, u-registration-root u-raw-field"),
-        (element) => element.field,
-      ),
+      )
+        .filter((element) => !element.closest("u-registration-step[hidden]"))
+        .map((element) => element.field),
     );
     return details.filter(({ field }) => !rendered.has(field)).map(({ label }) => label);
   }

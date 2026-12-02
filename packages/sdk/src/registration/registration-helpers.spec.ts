@@ -12,8 +12,13 @@ const helpersWithFinalizeResponse = (response: object) =>
     auth: { finalizeRegistration: jest.fn().mockResolvedValue(["cannot_finalize", response]) },
   } as unknown as UnidyClient);
 
-const renderFields = (...fields: string[]) =>
-  jest.spyOn(document, "querySelectorAll").mockReturnValue(fields.map((field) => ({ field })) as unknown as NodeListOf<Element>);
+const renderFields = (...fields: (string | { field: string; inHiddenStep: true })[]) =>
+  jest.spyOn(document, "querySelectorAll").mockReturnValue(
+    fields.map((entry) => {
+      const { field, inHiddenStep } = typeof entry === "string" ? { field: entry, inHiddenStep: false } : entry;
+      return { field, closest: () => (inHiddenStep ? {} : null) };
+    }) as unknown as NodeListOf<Element>,
+  );
 
 describe("finalizeRegistration with cannot_finalize", () => {
   beforeEach(() => {
@@ -49,6 +54,18 @@ describe("finalizeRegistration with cannot_finalize", () => {
     await helpers.finalizeRegistration();
 
     expect(registrationState.globalErrors.registration).toContain("missing: Company name.");
+  });
+
+  it("counts a field inside a hidden step as missing", async () => {
+    renderFields({ field: "salutation", inHiddenStep: true }, "custom_attributes.company");
+    const helpers = helpersWithFinalizeResponse({
+      missing_fields: ["salutation", "company"],
+      missing_field_details: missingFieldDetails,
+    });
+
+    await helpers.finalizeRegistration();
+
+    expect(registrationState.globalErrors.registration).toContain("missing: Salutation.");
   });
 
   it("sets no page-level error when every missing field is rendered", async () => {
