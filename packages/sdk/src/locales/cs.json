@@ -77,6 +77,7 @@
     "authentication_failed": "Ověření selhalo",
     "bad_request": "Neplatný požadavek",
     "cannot_finalize": "Registraci nelze dokončit. Vyplňte prosím všechna povinná pole",
+    "cannot_finalize_missing_fields": "Registraci nelze dokončit, protože chybí tato povinná pole: {{fields}}. Kontaktujte prosím podporu.",
     "captcha_execution_failed": "Bezpečnostní ověření selhalo. Zkuste to prosím znovu",
     "captcha_score_too_low": "Bezpečnostní ověření selhalo. Zkuste to prosím znovu",
     "captcha_token_missing": "Dokončete prosím bezpečnostní ověření",

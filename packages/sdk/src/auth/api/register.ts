@@ -103,6 +103,7 @@ const SendResumeLinkPayloadSchema = z.object({
 // Cannot finalize error schema
 const CannotFinalizeRequirementsSchema = z.object({
   missing_fields: z.array(z.string()).optional(),
+  missing_field_details: z.array(z.object({ field: z.string(), label: z.string() })).optional(),
   email_missing: z.boolean().optional(),
   auth_method_missing: z.boolean().optional(),
 });

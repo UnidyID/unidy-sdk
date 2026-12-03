@@ -77,6 +77,7 @@
     "authentication_failed": "Autentisering mislyktes",
     "bad_request": "Ugyldig forespørsel",
     "cannot_finalize": "Kan ikke fullføre registreringen. Fyll ut alle obligatoriske felt",
+    "cannot_finalize_missing_fields": "Registreringen kan ikke fullføres fordi disse obligatoriske feltene mangler: {{fields}}. Kontakt kundestøtte.",
     "captcha_execution_failed": "Sikkerhetsverifisering mislyktes. Prøv igjen",
     "captcha_score_too_low": "Sikkerhetsverifisering mislyktes. Prøv igjen",
     "captcha_token_missing": "Fullfør sikkerhetsverifiseringen",

@@ -76,6 +76,7 @@
     "authentication_failed": "Authentifizierung fehlgeschlagen",
     "bad_request": "Ungültige Anfrage",
     "cannot_finalize": "Registrierung kann nicht abgeschlossen werden. Bitte füllen Sie alle Pflichtfelder aus",
+    "cannot_finalize_missing_fields": "Die Registrierung kann nicht abgeschlossen werden, da diese Pflichtfelder fehlen: {{fields}}. Bitte kontaktieren Sie den Support.",
     "captcha_execution_failed": "Sicherheitsüberprüfung fehlgeschlagen. Bitte versuchen Sie es erneut",
     "captcha_score_too_low": "Sicherheitsüberprüfung fehlgeschlagen. Bitte versuchen Sie es erneut",
     "captcha_token_missing": "Bitte schließen Sie die Sicherheitsüberprüfung ab",

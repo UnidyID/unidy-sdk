@@ -76,6 +76,7 @@
     "authentication_failed": "Authenticatie mislukt",
     "bad_request": "Ongeldige aanvraag",
     "cannot_finalize": "Registratie kan niet worden voltooid. Vul alle verplichte velden in",
+    "cannot_finalize_missing_fields": "Registratie kan niet worden voltooid omdat deze verplichte velden ontbreken: {{fields}}. Neem contact op met de support.",
     "captcha_execution_failed": "Beveiligingsverificatie mislukt. Probeer het opnieuw",
     "captcha_score_too_low": "Beveiligingsverificatie mislukt. Probeer het opnieuw",
     "captcha_token_missing": "Voltooi de beveiligingsverificatie",
