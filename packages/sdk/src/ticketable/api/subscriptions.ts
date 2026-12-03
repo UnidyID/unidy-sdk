@@ -27,6 +27,7 @@ export type SubscriptionExportLinkResult =
   | CommonErrors
   | ["missing_id_token", null]
   | ["unauthorized", null]
+  | ["export_failed", null]
   | ["server_error", null]
   | ["invalid_response", null]
   | [null, ExportLinkResponse];
@@ -60,6 +61,9 @@ export class SubscriptionsService extends TicketableService {
 
     return this.handleResponse(response, () => {
       if (!response.success) {
+        if ((response.data as { error_identifier?: unknown } | undefined)?.error_identifier === "export_failed") {
+          return ["export_failed", null];
+        }
         if (response.status === 401 || response.status === 403) {
           return ["unauthorized", null];
         }
