@@ -1133,13 +1133,31 @@ Renders a button to navigate to the previous or next page.
 
 #### `<u-ticketable-export>`
 
-Renders a button to export a ticket or subscription to a file format (e.g., PDF or Apple Wallet pass). This component must be placed inside the `<template>` element within a `<u-ticketable-list>` component.
+Renders a button to export a ticket or subscription to a file format (e.g., PDF, Apple Wallet pass or Google Wallet pass). This component must be placed inside the `<template>` element within a `<u-ticketable-list>` component.
 
 **Attributes:**
 
--   `format` (required): The export format. Can be `"pdf"` or `"pkpass"` (Apple Wallet).
+-   `format` (required): The export format. Can be `"pdf"`, `"pkpass"` (Apple Wallet) or `"google_wallet"` (Google Wallet).
 -   `class-name`: A string of classes to pass to the button element.
--   `exportable`: Whether the export is available. Defaults to `true`. Set to `false` to disable the export button.
+-   `exportable`: Whether the export is available. Defaults to `true`. Set to `false` to disable the export button. `<u-ticketable-list>` sets it for each button (see below).
+
+**Availability per format:**
+
+Each ticket and subscription lists the formats its brand allows right now in `export_formats`: `pdf`, plus `pkpass` while the brand has an Apple Wallet plugin and `google_wallet` while its Google Wallet plugin is enabled. The list is empty when `exportable_to_wallet` is `false`. `<u-ticketable-list>` sets `exportable="true"` on a button whose `format` is in that list and `exportable="false"` on the others. Backends that do not send `export_formats` yet fall back to `exportable_to_wallet` for every format.
+
+A button that is not exportable is disabled but stays visible. To hide it instead, use the attribute:
+
+```css
+u-ticketable-export[exportable="false"] {
+  display: none;
+}
+```
+
+**Google Wallet:**
+
+-   Use Google's official "Add to Google Wallet" badge as the button content and do not change it (see Google's [brand guidelines](https://developers.google.com/wallet/generic/resources/brand-guidelines)). Hide the badge when the format is not available instead of showing it dimmed.
+-   The export opens Google's save page in the same tab, so the user leaves your page. Browsers can block a popup opened after the slower Google call. PDF and Apple Wallet exports open in a new tab.
+-   When the Google call fails, `uTicketableExportError` reports the error `export_failed`.
 
 **Events:**
 
@@ -1153,6 +1171,19 @@ Renders a button to export a ticket or subscription to a file format (e.g., PDF 
 **Example:**
 
 ```html
+<style>
+  u-ticketable-export[exportable="false"] {
+    display: none;
+  }
+
+  .wallet-badge-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+</style>
+
 <u-ticketable-list ticketable-type="ticket">
   <template>
     <div class="ticket-card">
@@ -1165,6 +1196,10 @@ Renders a button to export a ticket or subscription to a file format (e.g., PDF 
         </u-ticketable-export>
         <u-ticketable-export format="pkpass" class-name="btn btn-secondary">
           Add to Wallet
+        </u-ticketable-export>
+        <!-- Google's official badge from the brand guidelines -->
+        <u-ticketable-export format="google_wallet" class-name="wallet-badge-button">
+          <img src="/images/add-to-google-wallet-badge.svg" alt="Add to Google Wallet" height="48">
         </u-ticketable-export>
       </div>
     </div>
@@ -1522,13 +1557,15 @@ The SDK provides two service classes for interacting with the `ticketable` API: 
 
 -   `list(args: object, params?: TicketsListParams): Promise<ApiResponse<TicketsListResponse>>`: Fetches a paginated list of tickets.
 -   `get(args: { id: string }): Promise<ApiResponse<Ticket>>`: Fetches a single ticket by its ID.
--   `getExportLink(args: { id: string, format: 'pdf' | 'pkpass' }): Promise<ApiResponse<{ url: string }>>`: Gets an export link for the ticket.
+-   `getExportLink(args: { id: string, format: 'pdf' | 'pkpass' | 'google_wallet' }): Promise<ApiResponse<{ url: string }>>`: Gets an export link for the ticket.
 
 #### `SubscriptionsService`
 
 -   `list(args: object, params?: SubscriptionsListParams): Promise<ApiResponse<SubscriptionsListResponse>>`: Fetches a paginated list of subscriptions.
 -   `get(args: { id: string }): Promise<ApiResponse<Subscription>>`: Fetches a single subscription by its ID.
--   `getExportLink(args: { id: string, format: 'pdf' | 'pkpass' }): Promise<ApiResponse<{ url: string }>>`: Gets an export link for the subscription.
+-   `getExportLink(args: { id: string, format: 'pdf' | 'pkpass' | 'google_wallet' }): Promise<ApiResponse<{ url: string }>>`: Gets an export link for the subscription.
+
+For `google_wallet` the URL is Google's save link. Open it in the same tab (`window.location.assign`), because browsers can block a popup opened after the slower Google call. A failed Google call returns the error `export_failed`. A format that is not in the item's `export_formats` returns `unauthorized`.
 
 ### Ticket Transfers API
 
@@ -1713,6 +1750,7 @@ An object representing a subscription.
 | `payment_frequency` | `string \| null` | The payment frequency of the subscription. |
 | `metadata` | `Record<string, unknown> \| null` | Additional metadata for the subscription. |
 | `wallet_export` | `Record<string, unknown> \| null` | Data for exporting the subscription to a wallet. |
+| `export_formats` | `string[] \| undefined` | The formats the subscription can be exported to right now (`pdf`, `pkpass`, `google_wallet`). Missing on backends that do not send it yet. |
 | `state` | `string` | The state of the subscription. |
 | `reference` | `string` | A reference for the subscription. |
 | `payment_state` | `string \| null` | The payment state of the subscription. |
@@ -1739,6 +1777,7 @@ An object representing a ticket.
 | `reference` | `string` | A reference for the ticket. |
 | `metadata` | `Record<string, unknown> \| null` | Additional metadata for the ticket. |
 | `wallet_export` | `Record<string, unknown> \| null` | Data for exporting the ticket to a wallet. |
+| `export_formats` | `string[] \| undefined` | The formats the ticket can be exported to right now (`pdf`, `pkpass`, `google_wallet`). Empty while someone else holds the ticket. Missing on backends that do not send it yet. |
 | `state` | `string` | The state of the ticket. |
 | `payment_state` | `string \| null` | The payment state of the ticket. |
 | `button_cta_url` | `string \| null` | A URL for a call-to-action button. |
@@ -2164,7 +2203,7 @@ Check the path syntax:
 
 #### Export button always disabled
 
-The export button is disabled when `exportable_to_wallet` is `false` on the ticket/subscription. This is controlled by your Unidy backend configuration.
+An export button is disabled when its `format` is not in the ticket's or subscription's `export_formats`. The list comes from your Unidy backend configuration: it is empty when `exportable_to_wallet` is `false`, `pkpass` needs an Apple Wallet plugin and `google_wallet` needs an enabled Google Wallet plugin. Backends that do not send `export_formats` yet disable every export button when `exportable_to_wallet` is `false`.
 
 ---
 
