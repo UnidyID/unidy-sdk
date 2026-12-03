@@ -7,12 +7,6 @@
     <script type="module" src="/build/sdk.esm.js"></script>
     <script nomodule src="/build/sdk.js"></script>
     <link rel="stylesheet" href="/demo.css">
-    <style>
-      /* Google's brand guidelines allow only the unmodified badge, so an unavailable badge is hidden instead of dimmed. */
-      u-ticketable-export[format="google_wallet"][exportable="false"] {
-        display: none;
-      }
-    </style>
   </head>
 
   <body class="min-h-screen flex flex-col bg-gray-100 font-sans text-gray-800">
@@ -154,7 +148,7 @@
                 >
                   Wallet
                 </u-ticketable-export>
-                <u-ticketable-export format="google_wallet" class-name="block p-0 border-0 bg-transparent cursor-pointer">
+                <u-ticketable-export format="google_wallet" class-name="block p-0 border-0 bg-transparent cursor-pointer disabled:cursor-not-allowed">
                   <svg class="h-12 w-auto" viewBox="0 0 199 55" role="img" aria-label="Add to Google Wallet"><use href="#google-wallet-badge"></use></svg>
                 </u-ticketable-export>
 
@@ -264,7 +258,7 @@
                 >
                   Wallet
                 </u-ticketable-export>
-                <u-ticketable-export format="google_wallet" class-name="block p-0 border-0 bg-transparent cursor-pointer">
+                <u-ticketable-export format="google_wallet" class-name="block p-0 border-0 bg-transparent cursor-pointer disabled:cursor-not-allowed">
                   <svg class="h-12 w-auto" viewBox="0 0 199 55" role="img" aria-label="Add to Google Wallet"><use href="#google-wallet-badge"></use></svg>
                 </u-ticketable-export>
               </div>

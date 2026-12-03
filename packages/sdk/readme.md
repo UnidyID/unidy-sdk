@@ -1143,19 +1143,11 @@ Renders a button to export a ticket or subscription to a file format (e.g., PDF,
 
 **Availability per format:**
 
-Each ticket and subscription lists the formats its brand allows right now in `export_formats`: `pdf`, plus `pkpass` while the brand has an Apple Wallet plugin and `google_wallet` while its Google Wallet plugin is enabled. The list is empty when `exportable_to_wallet` is `false`. `<u-ticketable-list>` sets `exportable="true"` on a button whose `format` is in that list and `exportable="false"` on the others. Backends that do not send `export_formats` yet fall back to `exportable_to_wallet` for every format.
-
-A button that is not exportable is disabled but stays visible. To hide it instead, use the attribute:
-
-```css
-u-ticketable-export[exportable="false"] {
-  display: none;
-}
-```
+Each ticket and subscription lists the formats its brand allows right now in `export_formats`: `pdf`, plus `pkpass` while the brand has an Apple Wallet plugin and `google_wallet` while its Google Wallet plugin is enabled. The list is empty when `exportable_to_wallet` is `false`. `<u-ticketable-list>` enables a button whose `format` is in that list and disables the others. A disabled button stays visible. Backends that do not send `export_formats` yet fall back to `exportable_to_wallet` for every format.
 
 **Google Wallet:**
 
--   Use Google's official "Add to Google Wallet" badge as the button content and do not change it (see Google's [brand guidelines](https://developers.google.com/wallet/generic/resources/brand-guidelines)). Hide the badge when the format is not available instead of showing it dimmed.
+-   Use Google's official "Add to Google Wallet" badge as the button content and do not change it (see Google's [brand guidelines](https://developers.google.com/wallet/generic/resources/brand-guidelines)).
 -   The export opens Google's save page in the same tab, so the user leaves your page. Browsers can block a popup opened after the slower Google call. PDF and Apple Wallet exports open in a new tab.
 -   When the Google call fails, `uTicketableExportError` reports the error `export_failed`.
 
@@ -1172,15 +1164,15 @@ u-ticketable-export[exportable="false"] {
 
 ```html
 <style>
-  u-ticketable-export[exportable="false"] {
-    display: none;
-  }
-
   .wallet-badge-button {
     padding: 0;
     border: 0;
     background: none;
     cursor: pointer;
+  }
+
+  .wallet-badge-button:disabled {
+    cursor: not-allowed;
   }
 </style>
 
