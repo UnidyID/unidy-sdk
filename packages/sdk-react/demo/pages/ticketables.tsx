@@ -4,8 +4,13 @@ import * as React from "react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
+import googleWalletBadge from "../assets/add-to-google-wallet-badge.svg";
 
 type TicketableType = "ticket" | "subscription";
+
+function canExport(item: Ticket | Subscription, format: ExportFormat): boolean {
+  return item.export_formats ? item.export_formats.includes(format) : item.exportable_to_wallet;
+}
 
 function formatDate(date: Date | null | undefined): string {
   if (!date) return "—";
@@ -49,6 +54,25 @@ function ExportButton({
   return (
     <button type="button" onClick={handleClick} disabled={loading} className="text-blue-600 hover:underline text-sm disabled:opacity-50">
       {loading ? "..." : label}
+    </button>
+  );
+}
+
+function GoogleWalletButton({ id, onExport }: { id: string; onExport: (id: string, format: ExportFormat) => Promise<void> }) {
+  const [loading, setLoading] = useState(false);
+
+  const handleClick = async () => {
+    setLoading(true);
+    try {
+      await onExport(id, "google_wallet");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <button type="button" onClick={handleClick} disabled={loading} aria-busy={loading} className="inline-block align-middle">
+      <img src={googleWalletBadge} alt="Add to Google Wallet" className="h-12" />
     </button>
   );
 }
@@ -98,8 +122,9 @@ function TicketablesTable({
               <td className="py-2 pr-4">{formatDate(item.starts_at)}</td>
               <td className="py-2 pr-4 text-right">{item.price !== null ? formatPrice(item.price, item.currency) : null}</td>
               <td className="py-2 space-x-2">
-                <ExportButton id={item.id} format="pdf" label="PDF" onExport={onExport} />
-                {item.exportable_to_wallet && <ExportButton id={item.id} format="pkpass" label="Wallet" onExport={onExport} />}
+                {canExport(item, "pdf") && <ExportButton id={item.id} format="pdf" label="PDF" onExport={onExport} />}
+                {canExport(item, "pkpass") && <ExportButton id={item.id} format="pkpass" label="Wallet" onExport={onExport} />}
+                {canExport(item, "google_wallet") && <GoogleWalletButton id={item.id} onExport={onExport} />}
               </td>
             </tr>
           ))}
@@ -174,7 +199,11 @@ export function Ticketables() {
   const handleExport = async (id: string, format: ExportFormat) => {
     const link = await ticketables.getExportLink(id, format);
     if (link) {
-      window.open(link.url, "_blank", "noopener,noreferrer");
+      if (format === "google_wallet") {
+        window.location.assign(link.url);
+      } else {
+        window.open(link.url, "_blank", "noopener,noreferrer");
+      }
     }
   };
 

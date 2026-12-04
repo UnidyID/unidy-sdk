@@ -1243,7 +1243,7 @@ export namespace Components {
          */
         "exportable": boolean;
         /**
-          * The export format (pdf or pkpass).
+          * The export format (pdf, pkpass or google_wallet).
          */
         "format": ExportFormat;
     }
@@ -3341,7 +3341,7 @@ declare namespace LocalJSX {
          */
         "exportable"?: boolean;
         /**
-          * The export format (pdf or pkpass).
+          * The export format (pdf, pkpass or google_wallet).
          */
         "format": ExportFormat;
         "onUTicketableExportError"?: (event: UTicketableExportCustomEvent<{ error: string }>) => void;

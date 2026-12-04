@@ -5,7 +5,7 @@ import type { ExportFormat } from "../../api/schemas";
 
 @Component({ tag: "u-ticketable-export", shadow: false })
 export class TicketableExport extends UnidyComponent() {
-  /** The export format (pdf or pkpass). */
+  /** The export format (pdf, pkpass or google_wallet). */
   @Prop() format!: ExportFormat;
   /** CSS classes to apply to the button element. */
   @Prop({ attribute: "class-name" }) componentClassName?: string;
@@ -57,7 +57,12 @@ export class TicketableExport extends UnidyComponent() {
         return;
       }
 
-      window.open(data.url, "_blank");
+      // Browsers can block a popup opened after the slow Google API call, so Google opens in the same tab.
+      if (this.format === "google_wallet") {
+        window.location.assign(data.url);
+      } else {
+        window.open(data.url, "_blank");
+      }
       this.uTicketableExportSuccess.emit({ url: data.url, format: this.format });
     } catch (err) {
       this.logger.error("Export link error", err);

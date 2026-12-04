@@ -790,7 +790,7 @@ The return type is narrowed based on `type`:
 - `type: "ticket"` → `items: Ticket[]`
 - `type: "subscription"` → `items: Subscription[]`
 
-**`getExportLink(id, format)`** returns `{ url: string; expires_in: number } | null`. Supported formats: `"pdf"`, `"pkpass"`.
+**`getExportLink(id, format)`** returns `{ url: string; expires_in: number } | null`. Supported formats: `"pdf"`, `"pkpass"`, `"google_wallet"`. Each ticket and subscription lists the formats its brand allows right now in `export_formats` (missing on backends that do not send it yet), so show a button only for a listed format. For `"google_wallet"` the URL is Google's save link: open it in the same tab (`window.location.assign`), because browsers can block a popup opened after the slower Google call. Use Google's official "Add to Google Wallet" badge for the button. A failed Google call reports the error code `"export_failed"` to `callbacks.onError`.
 
 #### `useTicketTransfers(options?)`
 

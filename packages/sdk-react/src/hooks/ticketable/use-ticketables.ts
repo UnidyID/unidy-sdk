@@ -7,7 +7,7 @@ import type { UsePaginationReturn } from "./use-pagination";
 
 // These types aren't re-exported from @unidy.io/sdk/standalone by name,
 // so we define them locally to match the SDK's schemas.
-export type ExportFormat = "pdf" | "pkpass";
+export type ExportFormat = "pdf" | "pkpass" | "google_wallet";
 export interface ExportLinkResponse {
   url: string;
   expires_in: number;

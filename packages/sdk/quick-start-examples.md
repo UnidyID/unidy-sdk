@@ -430,6 +430,18 @@ This example demonstrates how to list tickets and subscriptions using the Unidy 
     <title>Unidy Ticketable Demo</title>
     <script type="module" src="https://cdn.jsdelivr.net/npm/@unidy.io/sdk@latest/dist/sdk/sdk.esm.js"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@unidy.io/sdk@latest/dist/sdk/sdk.css">
+    <style>
+        .wallet-badge-button {
+            padding: 0;
+            border: 0;
+            background: none;
+            cursor: pointer;
+        }
+
+        .wallet-badge-button:disabled {
+            cursor: not-allowed;
+        }
+    </style>
 </head>
 <body>
 
@@ -451,12 +463,14 @@ This example demonstrates how to list tickets and subscriptions using the Unidy 
                         <span class="vip-badge">VIP</span>
                     </ticketable-conditional>
 
-                    <!-- Export buttons (only show wallet if exportable) -->
+                    <!-- Export buttons (the list enables each one per format) -->
                     <div class="actions">
                         <u-ticketable-export format="pdf">Download PDF</u-ticketable-export>
-                        <ticketable-conditional when="exportable_to_wallet">
-                            <u-ticketable-export format="pkpass">Add to Wallet</u-ticketable-export>
-                        </ticketable-conditional>
+                        <u-ticketable-export format="pkpass">Add to Wallet</u-ticketable-export>
+                        <!-- Google's official badge from the brand guidelines, unchanged -->
+                        <u-ticketable-export format="google_wallet" class-name="wallet-badge-button">
+                            <img src="/images/add-to-google-wallet-badge.svg" alt="Add to Google Wallet" height="48">
+                        </u-ticketable-export>
                     </div>
 
                     <!-- Dynamic link using unidy-attr -->
@@ -480,7 +494,7 @@ This example demonstrates how to list tickets and subscriptions using the Unidy 
 - `<ticketable-value>` - Display values with support for nested paths (`metadata.category`), date formatting, and default values
 - `<ticketable-conditional>` - Conditionally render content based on property truthiness (e.g., show VIP badge only if `metadata.vip` exists)
 - `unidy-attr` - Dynamically set HTML attributes from ticket data (e.g., `unidy-attr-href="{{button_cta_url}}"`)
-- `<u-ticketable-export>` - Export tickets to PDF or Apple Wallet (pkpass)
+- `<u-ticketable-export>` - Export tickets to PDF, Apple Wallet (`pkpass`) or Google Wallet (`google_wallet`). The list disables buttons whose format is not in the ticket's `export_formats`. Google Wallet opens in the same tab and needs Google's official "Add to Google Wallet" badge ([brand guidelines](https://developers.google.com/wallet/generic/resources/brand-guidelines))
 
 ### Quick Start: Profile Icon
 
