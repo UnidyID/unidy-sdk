@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.9.0](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-react-v0.8.0...@unidy.io/sdk-react-v0.9.0) (2026-12-04)
+
+
+### Features
+
+* [UD-3458] add Google Wallet as an export format ([#374](https://github.com/UnidyID/unidy-sdk/issues/374)) ([ea98236](https://github.com/UnidyID/unidy-sdk/commit/ea98236644837cc43196d5a30bdf1631c63c631b))
+* add native immediate passkey sign-in and registration ([#357](https://github.com/UnidyID/unidy-sdk/issues/357)) ([1e9241b](https://github.com/UnidyID/unidy-sdk/commit/1e9241b9d8fbd7fb441748f8665cf3be8e013695))
+
+
+### Bug Fixes
+
+* read sdk_login_sid for sign-in IDs from redirect URLs ([#371](https://github.com/UnidyID/unidy-sdk/issues/371)) ([fc577ff](https://github.com/UnidyID/unidy-sdk/commit/fc577fffbea22e59d6da18496f52158bc8f29ae4))
+
 ## [0.8.0](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-react-v0.7.0...@unidy.io/sdk-react-v0.8.0) (2026-11-05)
 
 
