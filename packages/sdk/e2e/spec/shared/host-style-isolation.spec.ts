@@ -35,4 +35,39 @@ test.describe("SDK styles do not leak into the host page", () => {
     expect(await style("#host-link", "text-decoration-line")).toBe("underline");
     expect(await style("#host-button", "background-color")).not.toBe("rgba(0, 0, 0, 0)");
   });
+
+  test("elements inside SDK components still get the scoped reset", async ({ page }) => {
+    await page.goto(routes.auth);
+    await expect(page.locator("u-error-message.hydrated").first()).toBeAttached({ timeout: 15000 });
+    await page.waitForLoadState("networkidle");
+
+    const computed = await page.evaluate(async () => {
+      for (const link of document.querySelectorAll('link[href$="demo.css"]')) link.remove();
+
+      const probe = '<svg width="16" height="16"></svg><h1>Heading</h1>';
+      const lightDom = document.querySelector("u-error-message.hydrated") as HTMLElement;
+      lightDom.insertAdjacentHTML("beforeend", probe);
+
+      const spinner = document.createElement("u-spinner");
+      document.body.append(spinner);
+      await customElements.whenDefined("u-spinner");
+      while (!spinner.classList.contains("hydrated")) await new Promise((resolve) => requestAnimationFrame(resolve));
+      const container = document.createElement("div");
+      container.innerHTML = probe;
+      spinner.shadowRoot?.append(container);
+
+      const read = (root: ParentNode) => {
+        const svg = getComputedStyle(root.querySelector("svg:last-of-type") as Element);
+        const heading = getComputedStyle(root.querySelector("h1:last-of-type") as Element);
+        return { svgDisplay: svg.display, headingFontSize: heading.fontSize, headingMargin: heading.marginTop };
+      };
+      return { lightDom: read(lightDom), shadowDom: read(spinner.shadowRoot as ShadowRoot) };
+    });
+
+    for (const scope of [computed.lightDom, computed.shadowDom]) {
+      expect(scope.svgDisplay).toBe("block");
+      expect(scope.headingMargin).toBe("0px");
+      expect(scope.headingFontSize).not.toBe("32px");
+    }
+  });
 });
