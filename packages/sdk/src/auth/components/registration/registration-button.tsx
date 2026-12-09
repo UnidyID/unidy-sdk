@@ -1,6 +1,7 @@
 import { Component, Element, Host, h, Prop } from "@stencil/core";
 import { t } from "../../../i18n";
 import { unidyState } from "../../../shared/store/unidy-store";
+import { stripAuthRedirectParams } from "../../../shared/utils/url-utils";
 import { authState, authStore } from "../../store/auth-store";
 
 @Component({
@@ -12,7 +13,8 @@ export class RegistrationButton {
 
   @Prop() for!: "email";
   @Prop({ attribute: "class-name" }) componentClassName = "";
-  @Prop() redirectUri: string = window.location.href;
+  /** The URL to redirect to after registration. Defaults to the current page at the time of the click. SDK redirect parameters from earlier logins are removed. */
+  @Prop() redirectUri?: string;
 
   private getButtonText() {
     return t("buttons.registration", { defaultValue: "Register New Account" });
@@ -29,7 +31,7 @@ export class RegistrationButton {
 
   private getAuthUrl(): string {
     const baseUrl = unidyState.baseUrl;
-    const redirectUri = this.redirectUri ? encodeURIComponent(this.redirectUri) : baseUrl;
+    const redirectUri = encodeURIComponent(stripAuthRedirectParams(this.redirectUri || window.location.href));
     const encodedEmail = encodeURIComponent(authState.email);
 
     return `${baseUrl}/logins?email=${encodedEmail}&sdk_redirect_uri=${redirectUri}`;
