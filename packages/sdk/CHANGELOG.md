@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.13.2](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-v1.13.1...@unidy.io/sdk-v1.13.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* [UD-3424] pass per-call locale to i18next inside the options object ([10dd580](https://github.com/UnidyID/unidy-sdk/commit/10dd580b530b19e0dd13ca2e5dd233f09eb3f78a))
+* [UD-3831] scope Tailwind preflight to SDK components ([b237ba6](https://github.com/UnidyID/unidy-sdk/commit/b237ba63467d58635750092e7f93a061df1c1cdd))
+* [UD-3963] send the ID token with u-jump-to-unidy and u-jump-to-service ([217cd06](https://github.com/UnidyID/unidy-sdk/commit/217cd06ebc77703f9816d57d36dd883ea7a212e6))
+* [UD-4068] strip stale SDK params from social login redirects ([c15b94d](https://github.com/UnidyID/unidy-sdk/commit/c15b94d7c72493fb186c6a862d72c65fb187f3f9))
+* accept additive profile API fields ([c33ad25](https://github.com/UnidyID/unidy-sdk/commit/c33ad254c59dd61f7190b4605b50bb86d584f3cf))
+* read sdk_login_sid for sign-in IDs from redirect URLs ([13268bf](https://github.com/UnidyID/unidy-sdk/commit/13268bf685f0fa3522bac9eb709c31c0e9f4dd04))
+* scope sentry reporting to sdk errors and report schema failures ([10b85e9](https://github.com/UnidyID/unidy-sdk/commit/10b85e9b78f8b891f55e1b384addc36bcb93d604))
+
 ## [1.13.1](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-v1.13.0...@unidy.io/sdk-v1.13.1) (2026-11-13)
 
 
