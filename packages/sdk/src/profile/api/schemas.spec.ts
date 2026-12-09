@@ -92,4 +92,13 @@ describe("UserProfileSchema", () => {
 
     expect(UserProfileSchema.safeParse({ ...payload, first_name: { ...payload.first_name, value: 42 } }).success).toBe(false);
   });
+
+  it("accepts custom attributes of a type this SDK does not know", () => {
+    const payload = {
+      ...profilePayload(),
+      custom_attributes: { consent: { ...text("consent"), type: "consent_checkbox", value: false, readonly: false } },
+    };
+
+    expect(UserProfileSchema.safeParse(payload).success).toBe(true);
+  });
 });

@@ -82,7 +82,7 @@ export const DateFieldSchema = BaseFieldDataSchema.extend({
 // Custom field schema
 export const CustomFieldSchema = BaseFieldDataSchema.extend({
   value: z.union([z.string(), z.boolean(), z.number(), z.array(z.string())]).nullable(),
-  type: FieldTypeEnum,
+  type: FieldTypeEnum.or(z.string()),
   readonly: z.boolean(),
   radio_options: z.array(RadioOptionSchema).optional(),
   options: z.array(SelectOptionSchema).optional(),
