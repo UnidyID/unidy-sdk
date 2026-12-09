@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-react-v0.8.0...@unidy.io/sdk-react-v0.8.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* read sdk_login_sid for sign-in IDs from redirect URLs ([13268bf](https://github.com/UnidyID/unidy-sdk/commit/13268bf685f0fa3522bac9eb709c31c0e9f4dd04))
+
 ## [0.8.0](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-react-v0.7.0...@unidy.io/sdk-react-v0.8.0) (2026-11-05)
 
 
