@@ -1,6 +1,7 @@
 import type { Config } from "@stencil/core";
 import { visualizer } from "rollup-plugin-visualizer";
 import tailwind, { tailwindHMR } from "stencil-tailwind-plugin";
+import { injectTailwindConfiguration } from "./tailwind-config";
 
 export const config: Config = {
   namespace: "sdk",
@@ -44,7 +45,7 @@ export const config: Config = {
     after: [process.env.ANALYZE === "true" ? visualizer() : null],
   },
 
-  plugins: [tailwind({ injectTailwindConfiguration: (_filename) => '@import "tailwindcss" prefix(u);' }), tailwindHMR()],
+  plugins: [tailwind({ injectTailwindConfiguration }), tailwindHMR({ injectTailwindConfiguration })],
   testing: { browserHeadless: "shell", testPathIgnorePatterns: ["/node_modules/", "/e2e/"], setupFiles: ["<rootDir>/src/test-setup.ts"] },
   devServer: { reloadStrategy: "pageReload", openBrowser: false },
 };
