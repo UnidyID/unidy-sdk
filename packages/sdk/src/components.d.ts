@@ -798,9 +798,9 @@ export namespace Components {
         "componentClassName": string;
         "for": "email";
         /**
-          * @default window.location.href
+          * The URL to redirect to after registration. Defaults to the current page at the time of the click. SDK redirect parameters from earlier logins are removed.
          */
-        "redirectUri": string;
+        "redirectUri"?: string;
     }
     interface URegistrationEmailVerification {
         /**
@@ -1102,10 +1102,9 @@ export namespace Components {
          */
         "provider": SocialLoginProvider;
         /**
-          * The URL to redirect to after authentication. Defaults to current page.
-          * @default window.location.href
+          * The URL to redirect to after authentication. Defaults to the current page at the time of the click. SDK redirect parameters from earlier logins are removed.
          */
-        "redirectUri": string;
+        "redirectUri"?: string;
         /**
           * Button theme: 'light' (white background) or 'dark' (dark background).
           * @default "light"
@@ -2878,7 +2877,7 @@ declare namespace LocalJSX {
         "componentClassName"?: string;
         "for": "email";
         /**
-          * @default window.location.href
+          * The URL to redirect to after registration. Defaults to the current page at the time of the click. SDK redirect parameters from earlier logins are removed.
          */
         "redirectUri"?: string;
     }
@@ -3170,8 +3169,7 @@ declare namespace LocalJSX {
          */
         "provider"?: SocialLoginProvider;
         /**
-          * The URL to redirect to after authentication. Defaults to current page.
-          * @default window.location.href
+          * The URL to redirect to after authentication. Defaults to the current page at the time of the click. SDK redirect parameters from earlier logins are removed.
          */
         "redirectUri"?: string;
         /**

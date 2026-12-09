@@ -2,6 +2,7 @@ import { Component, Host, h, Prop } from "@stencil/core";
 import { t } from "../../../i18n";
 import { UnidyComponent } from "../../../shared/base/component";
 import { unidyState } from "../../../shared/store/unidy-store";
+import { stripAuthRedirectParams } from "../../../shared/utils/url-utils";
 import { Auth } from "../../auth";
 import { authState } from "../../store/auth-store";
 import { AppleLogo } from "./logos/apple";
@@ -30,8 +31,8 @@ type SocialLoginProvider = keyof typeof ICON_MAP | "unidy" | `oidc_${string}`;
 export class SocialLoginButton extends UnidyComponent() {
   /** The OAuth provider (google, linkedin, apple, discord, facebook, unidy, or oidc_<slug> for OpenID Connect providers). */
   @Prop() provider: SocialLoginProvider = "google";
-  /** The URL to redirect to after authentication. Defaults to current page. */
-  @Prop() redirectUri: string = window.location.href;
+  /** The URL to redirect to after authentication. Defaults to the current page at the time of the click. SDK redirect parameters from earlier logins are removed. */
+  @Prop() redirectUri?: string;
   /** If true, shows only the provider icon without text. */
   @Prop() iconOnly = false;
   /** Button theme: 'light' (white background) or 'dark' (dark background). */
@@ -66,7 +67,7 @@ export class SocialLoginButton extends UnidyComponent() {
 
   private getAuthUrl(): string {
     const baseUrl = unidyState.baseUrl;
-    const redirectUri = this.redirectUri ? encodeURIComponent(this.redirectUri) : baseUrl;
+    const redirectUri = encodeURIComponent(stripAuthRedirectParams(this.redirectUri || window.location.href));
 
     // Use registration OAuth endpoint when inside registration root
     if (this.isInsideRegistrationRoot()) {
