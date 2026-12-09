@@ -628,8 +628,10 @@ export class AuthHelpers {
   handleSocialAuthRedirect(): void {
     const url = new URL(window.location.href);
     const params = url.searchParams;
-    const error = params.get("error");
     const hasRedirectSid = params.has("sdk_login_sid") || params.has("sid");
+    const paramNames = Array.from(params.keys());
+    const payloadIsNewest = hasRedirectSid && paramNames.lastIndexOf("auth_payload") > paramNames.lastIndexOf("error");
+    const error = payloadIsNewest ? null : (params.getAll("error").pop() ?? null);
 
     // Not a social auth redirect (normal page load)
     if (!error && !hasRedirectSid) {
@@ -637,11 +639,13 @@ export class AuthHelpers {
     }
 
     // Handle successful social auth redirect with encoded auth_payload
-    if (!error && hasRedirectSid && params.has("auth_payload")) {
+    if (payloadIsNewest) {
       const signInId = this.clearRedirectSignInId();
       if (signInId) {
         authStore.setSignInId(signInId);
       }
+      clearUrlParam("error");
+      clearUrlParam("fields");
 
       const authPayload = clearUrlParam("auth_payload");
 
@@ -665,6 +669,8 @@ export class AuthHelpers {
 
       return;
     }
+
+    clearUrlParam("auth_payload");
 
     // Handle brand connection required
     if (error === "brand_connection_required") {

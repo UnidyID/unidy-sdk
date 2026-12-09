@@ -19,12 +19,12 @@
 
 ## Properties
 
-| Property      | Attribute      | Description                                                                                                          | Type                                                                                              | Default                |
-| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------- |
-| `iconOnly`    | `icon-only`    | If true, shows only the provider icon without text.                                                                  | `boolean`                                                                                         | `false`                |
-| `provider`    | `provider`     | The OAuth provider (google, linkedin, apple, discord, facebook, unidy, or oidc_<slug> for OpenID Connect providers). | `` "apple" \| "discord" \| "facebook" \| "google" \| "linkedin" \| "unidy" \| `oidc_${string}` `` | `"google"`             |
-| `redirectUri` | `redirect-uri` | The URL to redirect to after authentication. Defaults to current page.                                               | `string`                                                                                          | `window.location.href` |
-| `theme`       | `theme`        | Button theme: 'light' (white background) or 'dark' (dark background).                                                | `"dark" \| "light"`                                                                               | `"light"`              |
+| Property      | Attribute      | Description                                                                                                                                                  | Type                                                                                              | Default     |
+| ------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ----------- |
+| `iconOnly`    | `icon-only`    | If true, shows only the provider icon without text.                                                                                                          | `boolean`                                                                                         | `false`     |
+| `provider`    | `provider`     | The OAuth provider (google, linkedin, apple, discord, facebook, unidy, or oidc_<slug> for OpenID Connect providers).                                         | `` "apple" \| "discord" \| "facebook" \| "google" \| "linkedin" \| "unidy" \| `oidc_${string}` `` | `"google"`  |
+| `redirectUri` | `redirect-uri` | The URL to redirect to after authentication. Defaults to the current page at the time of the click. SDK redirect parameters from earlier logins are removed. | `string`                                                                                          | `undefined` |
+| `theme`       | `theme`        | Button theme: 'light' (white background) or 'dark' (dark background).                                                                                        | `"dark" \| "light"`                                                                               | `"light"`   |
 
 
 ## Slots
