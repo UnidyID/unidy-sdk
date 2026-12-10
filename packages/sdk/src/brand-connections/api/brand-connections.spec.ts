@@ -110,6 +110,32 @@ describe("BrandConnectionsService", () => {
     await expect(service().list()).resolves.toEqual(["api_error", { error_identifier: "future_error", meta: { retry: true } }]);
   });
 
+  it.each([
+    [429, "rate_limit_exceeded"],
+    [502, "internal_server_error"],
+    [504, "internal_server_error"],
+  ])("uses the HTTP status %i when the error body could not be parsed", async (status, errorIdentifier) => {
+    get.mockResolvedValue(apiResponse({ success: false, status }));
+
+    await expect(service().list()).resolves.toEqual([errorIdentifier, { error_identifier: errorIdentifier }]);
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("preserves structured error details on a server error", async () => {
+    const error = { error_identifier: "internal_server_error", meta: { request_id: "request-1" } };
+    post.mockResolvedValue(apiResponse({ data: error, success: false, status: 500 }));
+
+    await expect(service().connect({ brand: "other-brand" })).resolves.toEqual(["internal_server_error", error]);
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("reports an invalid error response on an unexpected client error", async () => {
+    deleteRequest.mockResolvedValue(apiResponse({ success: false, status: 400 }));
+
+    await expect(service().disconnect({ brand: "other-brand" })).resolves.toEqual(["invalid_response", null]);
+    expect(captureException).toHaveBeenCalledWith(expect.anything(), { endpoint: "/api/sdk/v1/brand_connections/other-brand" });
+  });
+
   it("returns missing_id_token when token resolution fails", async () => {
     await expect(
       service(async () => {

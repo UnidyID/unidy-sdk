@@ -2,10 +2,10 @@ import type { ApiResponse } from "../../api/base-client";
 import { type ApiClientInterface, BaseService, type CommonErrors, type ServiceDependencies } from "../../api/base-service";
 import {
   type BrandConnection,
+  type BrandConnectionErrorResponse,
   BrandConnectionErrorResponseSchema,
   BrandConnectionSchema,
   BrandConnectionsListResponseSchema,
-  type BrandConnectionErrorResponse,
 } from "./schemas";
 
 export type { BrandConnection, BrandConnectionErrorResponse } from "./schemas";
@@ -139,6 +139,14 @@ export class BrandConnectionsService extends BaseService {
     | ["invalid_response", null] {
     const parsed = BrandConnectionErrorResponseSchema.safeParse(response.data);
     if (!parsed.success) {
+      if (response.status === 429) {
+        return ["rate_limit_exceeded", { error_identifier: "rate_limit_exceeded" }];
+      }
+
+      if (response.status >= 500) {
+        return ["internal_server_error", { error_identifier: "internal_server_error" }];
+      }
+
       return this.invalidResponse(parsed.error, endpoint);
     }
 
