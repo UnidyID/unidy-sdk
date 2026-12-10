@@ -12,6 +12,7 @@
       "!**/components.d.ts",
       "!**/dist/**/*",
       "!**/hydrate/**/*",
+      "!packages/sdk/src/**/readme.md",
       "!**/loader/**/*",
       "!**/www/**/*",
       "!**/playwright-report/**/*",
@@ -24,7 +25,8 @@
       "!packages/sdk/src/demo-build.css",
       "!packages/sdk-react/lib/components/stencil-generated/components.ts",
       "!packages/sdk-react/lib/components/stencil-generated/components.server.ts",
-      "!**/playwright-report/**/*"
+      "!**/playwright-report/**/*",
+      "!packages/sdk-react/demo/assets/*.svg"
     ]
   },
   "formatter": {

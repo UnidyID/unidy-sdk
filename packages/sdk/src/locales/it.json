@@ -76,6 +76,7 @@
     "authentication_failed": "Autenticazione fallita",
     "bad_request": "Richiesta non valida",
     "cannot_finalize": "Impossibile completare la registrazione. Compila tutti i campi obbligatori",
+    "cannot_finalize_missing_fields": "Impossibile completare la registrazione perché mancano questi campi obbligatori: {{fields}}. Contatta l'assistenza.",
     "captcha_execution_failed": "Verifica di sicurezza fallita. Riprova",
     "captcha_score_too_low": "Verifica di sicurezza fallita. Riprova",
     "captcha_token_missing": "Completa la verifica di sicurezza",

@@ -268,10 +268,10 @@ export class TicketableList extends UnidyComponent() {
           if (item) {
             exportEl.setAttribute("data-ticketable-id", item.id);
             exportEl.setAttribute("data-ticketable-type", ticketableType);
-            // Never show QR/wallet/PDF for transferred-away tickets — the API
-            // returns null for wallet_export/metadata while someone else holds it.
+            const format = exportEl.getAttribute("format");
             const transferredAway = ticketableType === "ticket" && isTransferredAway(item as Ticket);
-            exportEl.setAttribute("exportable", !transferredAway && item.exportable_to_wallet ? "true" : "false");
+            const exportable = item.export_formats ? item.export_formats.includes(format) : !transferredAway && item.exportable_to_wallet;
+            exportEl.setAttribute("exportable", exportable ? "true" : "false");
           } else {
             exportEl.setAttribute("exportable", "false");
           }

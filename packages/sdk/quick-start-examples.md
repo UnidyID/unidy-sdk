@@ -7,16 +7,16 @@ This section contains small, self-contained examples that demonstrate common SDK
 Table of Contents
 
 - [Quick Start: Examples](#quick-start-examples)
-    - [Quick Start: Authentication Flow](#quick-start-authentication-flow)
-    - [Quick Start: Registration Flow](#quick-start-registration-flow)
-    - [Quick Start: Newsletter implementation](#quick-start-newsletter-implementation)
-    - [Quick Start: Ticket implementation](#quick-start-ticket-implementation)
-    - [Quick Start: Profile Icon](#quick-start-profile-icon)
-      - [Simple Profile Icon with Logout:](#simple-profile-icon-with-logout)
-      - [Profile Icon with Hover Dropdown Menu:](#profile-icon-with-hover-dropdown-menu)
-    - [Quick Start: Modal login](#quick-start-modal-login)
-    - [Quick Start: Account Deletion](#quick-start-account-deletion)
-    - [Quick Start: Profile QR Code](#quick-start-profile-qr-code)
+  - [Quick Start: Authentication Flow](#quick-start-authentication-flow)
+  - [Quick Start: Registration Flow](#quick-start-registration-flow)
+  - [Quick Start: Newsletter implementation](#quick-start-newsletter-implementation)
+  - [Quick Start: Ticket implementation](#quick-start-ticket-implementation)
+  - [Quick Start: Profile Icon](#quick-start-profile-icon)
+    - [Simple Profile Icon with Logout:](#simple-profile-icon-with-logout)
+    - [Profile Icon with Hover Dropdown Menu:](#profile-icon-with-hover-dropdown-menu)
+  - [Quick Start: Modal login](#quick-start-modal-login)
+  - [Quick Start: Account Deletion](#quick-start-account-deletion)
+  - [Quick Start: Profile QR Code](#quick-start-profile-qr-code)
 
 
 
@@ -430,6 +430,18 @@ This example demonstrates how to list tickets and subscriptions using the Unidy 
     <title>Unidy Ticketable Demo</title>
     <script type="module" src="https://cdn.jsdelivr.net/npm/@unidy.io/sdk@latest/dist/sdk/sdk.esm.js"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@unidy.io/sdk@latest/dist/sdk/sdk.css">
+    <style>
+        .wallet-badge-button {
+            padding: 0;
+            border: 0;
+            background: none;
+            cursor: pointer;
+        }
+
+        .wallet-badge-button:disabled {
+            cursor: not-allowed;
+        }
+    </style>
 </head>
 <body>
 
@@ -451,12 +463,14 @@ This example demonstrates how to list tickets and subscriptions using the Unidy 
                         <span class="vip-badge">VIP</span>
                     </ticketable-conditional>
 
-                    <!-- Export buttons (only show wallet if exportable) -->
+                    <!-- Export buttons (the list enables each one per format) -->
                     <div class="actions">
                         <u-ticketable-export format="pdf">Download PDF</u-ticketable-export>
-                        <ticketable-conditional when="exportable_to_wallet">
-                            <u-ticketable-export format="pkpass">Add to Wallet</u-ticketable-export>
-                        </ticketable-conditional>
+                        <u-ticketable-export format="pkpass">Add to Wallet</u-ticketable-export>
+                        <!-- Google's official badge from the brand guidelines, unchanged -->
+                        <u-ticketable-export format="google_wallet" class-name="wallet-badge-button">
+                            <img src="/images/add-to-google-wallet-badge.svg" alt="Add to Google Wallet" height="48">
+                        </u-ticketable-export>
                     </div>
 
                     <!-- Dynamic link using unidy-attr -->
@@ -480,7 +494,7 @@ This example demonstrates how to list tickets and subscriptions using the Unidy 
 - `<ticketable-value>` - Display values with support for nested paths (`metadata.category`), date formatting, and default values
 - `<ticketable-conditional>` - Conditionally render content based on property truthiness (e.g., show VIP badge only if `metadata.vip` exists)
 - `unidy-attr` - Dynamically set HTML attributes from ticket data (e.g., `unidy-attr-href="{{button_cta_url}}"`)
-- `<u-ticketable-export>` - Export tickets to PDF or Apple Wallet (pkpass)
+- `<u-ticketable-export>` - Export tickets to PDF, Apple Wallet (`pkpass`) or Google Wallet (`google_wallet`). The list disables buttons whose format is not in the ticket's `export_formats`. Google Wallet opens in the same tab and needs Google's official "Add to Google Wallet" badge ([brand guidelines](https://developers.google.com/wallet/generic/resources/brand-guidelines))
 
 ### Quick Start: Profile Icon
 
@@ -923,3 +937,40 @@ This example demonstrates how to generate a QR code containing user profile data
 - You can adjust QR code options like `width`, `margin`, and `errorCorrectionLevel` as needed
 
 > **Page-load timing:** `<u-config check-signed-in="true">` restores sessions asynchronously. Reading `authState.authenticated` once at `DOMContentLoaded` (or using `auth.isAuthenticated()`) races against the restore network call and will often return `false` for signed-in users. Use `onAuthChange("authenticated", cb)` so your UI reacts when the restore settles — or `await auth.ready` for a one-shot read after everything settles.
+
+### Opt-in immediate passkeys with conditional autofill
+
+Keep manual email/password/social login and a standard passkey button alongside the immediate button:
+
+```html
+<u-signin-root>
+  <u-error-message for="general"></u-error-message>
+  <u-error-message id="passkey-error" for="passkey"></u-error-message>
+  <u-signin-step name="email">
+    <u-passkey mode="immediate" aria-described-by="passkey-error"></u-passkey>
+    <u-email-field autocomplete="username webauthn"></u-email-field>
+    <u-submit-button for="email"></u-submit-button>
+    <p>Use a security key or a passkey from another device:</p>
+    <u-passkey discoverable></u-passkey>
+    <u-social-login-button provider="google"></u-social-login-button>
+  </u-signin-step>
+  <u-signin-step name="verification">
+    <u-password-field></u-password-field>
+    <u-submit-button for="password"></u-submit-button>
+  </u-signin-step>
+</u-signin-root>
+```
+
+Set `active=false` on passkey components when hiding/closing a modal, and restore it on reopening. Removing components cancels automatically. The complete local demo at `/auth/passkey.html` handles native dialog Close and Escape. Use `mode="conditional"` to skip immediate UI and only offer passkeys in email autofill. Defaults remain the standard passkey flow.
+
+For headless integration, see **Headless immediate and conditional passkey sign-in** in `readme.md`. Real credentials require a secure origin permitted by the backend's RP ID; mocked e2e tests do not validate tenant configuration or real authenticators.
+
+### Typed email: continue with passkey or create a new account
+
+Opt in with `<u-passkey mode="immediate" continue-with-passkey>`. Include a sibling `u-registration-root` and order its steps as email → passkey → required verification/profile → password → remaining onboarding. Use `<u-registration-passkey auto-start password-fallback>` in the passkey step and `requires-password` on the password step. The complete local `/auth/passkey.html` example demonstrates this flow.
+
+Existing accounts keep their server-offered login methods and receive an account-scoped prompt only when passkey login is offered. New-account creation starts only after `account_not_found`; an email by itself never authorizes enrollment into an existing account. Successful collection skips only the password step for this opt-in flow. Cancellation offers normal password registration, with verification/profile/onboarding retained. Creation alone does not verify email, finalize an account or sign in.
+
+For headless integration, use `auth.helpers.continueWithPasskey(email, { registrationUrl, brandId? })`, then normal `Registration.helpers` and ordered registration UI. See the detailed typed-email section in `readme.md` for lifecycle handling and result types.
+
+**Deployment prerequisite:** The correct SDK client's `allowed_hosts` must include the concrete frontend origin (`window.location.origin`, including scheme/port). A wildcard such as `https://*.unidy.io` can satisfy CORS while `PasskeyConcern` discards it for WebAuthn origins. An explicit allowed origin also does not bypass the browser's RP ID/domain checks. Preserve API error identifiers when reporting failures. The SDK does not modify backend or tenant configuration.
