@@ -546,7 +546,7 @@ export class AuthHelpers {
       } else {
         authStore.setStep("email");
         authStore.setLoading(false);
-        Flash.success.addMessage("Password reset successfully");
+        Flash.success.addMessage(t("auth.resetPassword.reset_success_message", { defaultValue: "Password reset successfully" }));
       }
     }
   }

@@ -31,6 +31,7 @@
       "button_text_reset": "Obnovit heslo",
       "button_text_save": "Uložit nové heslo",
       "button_text_set": "Nastavit heslo",
+      "reset_success_message": "Heslo bylo úspěšně obnoveno",
       "success_message": "E-mail pro obnovení hesla byl odeslán. Zkontrolujte prosím svou schránku"
     },
     "resendConfirmation": {

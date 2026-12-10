@@ -34,6 +34,7 @@
       "button_text_reset": "Nollaa salasana",
       "button_text_set": "Aseta salasana",
       "button_text_save": "Tallenna uusi salasana",
+      "reset_success_message": "Salasana on nollattu onnistuneesti",
       "success_message": "Salasanan nollausviesti on lähetetty. Tarkista sähköpostisi"
     },
     "resendConfirmation": {

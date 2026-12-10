@@ -31,6 +31,7 @@
       "button_text_reset": "Återställ lösenord",
       "button_text_save": "Spara nytt lösenord",
       "button_text_set": "Ange lösenord",
+      "reset_success_message": "Lösenordet har återställts",
       "success_message": "E-post för lösenordsåterställning har skickats. Kontrollera din inkorg"
     },
     "resendConfirmation": {

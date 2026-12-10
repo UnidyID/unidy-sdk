@@ -30,6 +30,7 @@
       "button_text_resend": "Renvoyer l'e-mail de réinitialisation du mot de passe",
       "button_text_reset": "Réinitialiser le mot de passe",
       "button_text_set": "Enregistrer le mot de passe",
+      "reset_success_message": "Mot de passe réinitialisé avec succès",
       "success_message": "E-mail de réinitialisation du mot de passe envoyé. Veuillez vérifier votre boîte de réception"
     },
     "resendConfirmation": {

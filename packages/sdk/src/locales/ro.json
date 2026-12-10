@@ -30,6 +30,7 @@
       "button_text_resend": "Retrimite e-mail pentru resetarea parolei",
       "button_text_reset": "Resetează parola",
       "button_text_set": "Salvează parola",
+      "reset_success_message": "Parola a fost resetată cu succes",
       "success_message": "E-mail pentru resetarea parolei trimis. Vă rugăm să verificați inbox-ul"
     },
     "resendConfirmation": {
