@@ -21,6 +21,15 @@ import type { TokenPayload } from "./auth";
 import { PasskeyAuth, type PasskeyContinuationOptions, type PasskeyRegistrationContext, type PasskeySignInOptions } from "./passkey-auth";
 import { completeAuthSession } from "./session";
 
+const SIGN_IN_CONTINUATION_ERRORS: readonly string[] = ["brand_connection_required", "missing_required_fields", "account_unconfirmed"];
+// An auto-login password reset returns these only after the new password is saved.
+const ERRORS_AFTER_PASSWORD_RESET: readonly string[] = [
+  ...SIGN_IN_CONTINUATION_ERRORS,
+  "sign_in_expired",
+  "sign_in_already_processed",
+  "account_locked",
+];
+
 export class AuthHelpers {
   private client: UnidyClient;
   private logger = createLogger("AuthHelpers");
@@ -519,7 +528,7 @@ export class AuthHelpers {
       },
     });
 
-    if (error) {
+    if (error && !ERRORS_AFTER_PASSWORD_RESET.includes(error)) {
       authStore.setFieldError("resetPassword", error);
 
       // TODO: add proper password requirements handling --> for now this is fine
@@ -541,10 +550,12 @@ export class AuthHelpers {
 
       clearUrlParam("reset_password_token");
 
-      if (autoLogin && response) {
+      if (error && SIGN_IN_CONTINUATION_ERRORS.includes(error)) {
+        this.handleAuthError(error, response);
+      } else if (!error && autoLogin && response) {
         this.handleAuthSuccess(response as TokenResponse);
       } else {
-        authStore.setStep("email");
+        authStore.setStep(authState.initialStep);
         authStore.setLoading(false);
         Flash.success.addMessage(t("auth.resetPassword.reset_success_message", { defaultValue: "Password reset successfully" }));
       }

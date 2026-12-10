@@ -125,6 +125,12 @@ export type ResetPasswordResult =
   | ["invalid_reset_token", ErrorResponse]
   | ["reset_token_expired", ErrorResponse]
   | ["invalid_password", InvalidPasswordResponse]
+  | ["sign_in_expired", ErrorResponse]
+  | ["sign_in_already_processed", ErrorResponse]
+  | ["account_locked", ErrorResponse]
+  | ["account_unconfirmed", ErrorResponse]
+  | ["brand_connection_required", BrandConnectionRequiredResponse]
+  | ["missing_required_fields", RequiredFieldsResponse]
   | [null, TokenResponse | null];
 
 export type ValidateResetPasswordTokenResult =
@@ -467,8 +473,32 @@ export async function resetPassword(
         return ["invalid_password", invalidPasswordParsed.data];
       }
 
+      const brandConnectionParsed = BrandConnectionRequiredResponseSchema.safeParse(response.data);
+      if (brandConnectionParsed.success) {
+        return ["brand_connection_required", brandConnectionParsed.data];
+      }
+
+      const missingFieldsParsed = RequiredFieldsResponseSchema.safeParse(response.data);
+      if (missingFieldsParsed.success) {
+        return ["missing_required_fields", missingFieldsParsed.data];
+      }
+
+      const accountUnconfirmedParsed = AccountUnconfirmedResponseSchema.safeParse(response.data);
+      if (accountUnconfirmedParsed.success) {
+        return ["account_unconfirmed", accountUnconfirmedParsed.data];
+      }
+
       const error_response = parseErrorResponse(response.data);
-      return [error_response.error_identifier as "reset_token_missing" | "invalid_reset_token" | "reset_token_expired", error_response];
+      return [
+        error_response.error_identifier as
+          | "reset_token_missing"
+          | "invalid_reset_token"
+          | "reset_token_expired"
+          | "sign_in_expired"
+          | "sign_in_already_processed"
+          | "account_locked",
+        error_response,
+      ];
     }
 
     return [null, TokenResponseSchema.safeParse(response.data).data ?? null];
