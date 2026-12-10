@@ -46,6 +46,7 @@ export type {
 // Re-export schema types for external use
 export type {
   AccountUnconfirmedResponse,
+  Brand,
   BrandConnectionRequiredResponse,
   CreateSignInResponse,
   ErrorResponse,
@@ -202,12 +203,12 @@ export class AuthService extends BaseService {
   // Jump-to methods
   // ============================================
 
-  jumpToService(serviceId: string, request: JumpToServiceRequest): Promise<jumpTo.JumpToServiceResult> {
-    return jumpTo.jumpToService(this.client, serviceId, request, this.respond);
+  async jumpToService(serviceId: string, request: JumpToServiceRequest): Promise<jumpTo.JumpToServiceResult> {
+    return jumpTo.jumpToService(this.client, serviceId, request, this.respond, await this.getIdToken());
   }
 
-  jumpToUnidy(request: JumpToUnidyRequest): Promise<jumpTo.JumpToUnidyResult> {
-    return jumpTo.jumpToUnidy(this.client, request, this.respond);
+  async jumpToUnidy(request: JumpToUnidyRequest): Promise<jumpTo.JumpToUnidyResult> {
+    return jumpTo.jumpToUnidy(this.client, request, this.respond, await this.getIdToken());
   }
 
   // ============================================

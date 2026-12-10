@@ -1,5 +1,9 @@
 {
   "auth": {
+    "brands": {
+      "continue_on": "Fortsett på {{brand}}",
+      "other_accounts": "Dine andre kontoer"
+    },
     "email": {
       "placeholder": "Skriv inn e-postadressen din"
     },
@@ -73,6 +77,7 @@
     "authentication_failed": "Autentisering mislyktes",
     "bad_request": "Ugyldig forespørsel",
     "cannot_finalize": "Kan ikke fullføre registreringen. Fyll ut alle obligatoriske felt",
+    "cannot_finalize_missing_fields": "Registreringen kan ikke fullføres fordi disse obligatoriske feltene mangler: {{fields}}. Kontakt kundestøtte.",
     "captcha_execution_failed": "Sikkerhetsverifisering mislyktes. Prøv igjen",
     "captcha_score_too_low": "Sikkerhetsverifisering mislyktes. Prøv igjen",
     "captcha_token_missing": "Fullfør sikkerhetsverifiseringen",
@@ -215,6 +220,7 @@
       "error_match_mismatch": "Den angitte informasjonen samsvarer ikke med noen konto. Sjekk opplysningene dine og prøv igjen.",
       "error_match_not_found": "Ingen konto funnet for den angitte informasjonen. Sjekk opplysningene dine og prøv igjen.",
       "error_no_match": "Ingen samsvarende konto funnet. Du kan fortsette uten å koble til.",
+      "error_rate_limited": "For mange forsøk. Vent litt og prøv igjen.",
       "match_confirm_question": "Vil du koble til denne eksisterende kontoen?",
       "match_found_description": "Vi fant en konto knyttet til opplysningene dine.",
       "match_found_title": "Konto funnet!",
@@ -224,6 +230,40 @@
       "rejecting": "Fortsetter...",
       "skip_button": "Fortsett uten å koble til",
       "skipping": "Fortsetter..."
+    }
+  },
+  "ticketTransfer": {
+    "actions": {
+      "accept": "Godta",
+      "cancel": "Avbryt overføring",
+      "decline": "Avslå",
+      "return": "Returner til eier",
+      "revoke": "Tilbakekall overføring"
+    },
+    "errors": {
+      "feature_disabled": "Billettoverføringer er ikke tilgjengelige",
+      "fetch_failed": "Kunne ikke laste billettoverføringer",
+      "generic": "Noe gikk galt. Prøv igjen",
+      "missing_ticket": "Ingen billett valgt for overføring",
+      "not_found": "Overføringstilbudet ble ikke funnet",
+      "not_ticket_owner": "Du kan bare overføre dine egne billetter",
+      "not_transfer_sender": "Bare avsenderen kan avbryte denne overføringen",
+      "offer_email_failed": "Overførings-e-posten kunne ikke sendes. Prøv igjen",
+      "recipient_invite_failed": "Mottakeren kunne ikke inviteres. Prøv igjen",
+      "recipient_is_owner": "Du kan ikke overføre en billett til deg selv",
+      "recipient_mismatch": "Dette overføringstilbudet er adressert til en annen konto",
+      "ticket_already_transferred": "Denne billetten er allerede overført",
+      "ticket_not_active": "Denne billetten er ikke aktiv",
+      "ticket_not_transferred": "Denne billetten har ikke blitt overført",
+      "transfer_already_pending": "En overføring venter allerede for denne billetten",
+      "transfer_expired": "Dette overføringstilbudet har utløpt",
+      "transfer_not_pending": "Dette overføringstilbudet er ikke lenger ventende"
+    },
+    "form": {
+      "email_label": "Mottakerens e-postadresse",
+      "email_placeholder": "Skriv inn mottakerens e-post",
+      "submit": "Overfør billett",
+      "success": "Overføringstilbud sendt til {{email}}"
     }
   }
 }

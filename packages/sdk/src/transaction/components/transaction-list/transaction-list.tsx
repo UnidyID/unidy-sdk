@@ -13,6 +13,7 @@ import type { Transaction } from "../../api/transactions";
 @Component({ tag: "u-transaction-list", shadow: false })
 export class TransactionList extends UnidyComponent() {
   private unsubscribeAuth?: () => void;
+  private hasLoaded = false;
 
   @State() items: Transaction[] = [];
   @State() loading = true;
@@ -72,6 +73,17 @@ export class TransactionList extends UnidyComponent() {
     loadLocales(this.logger);
   }
 
+  connectedCallback() {
+    this.unsubscribeAuth = authOnChange("token", (newToken: string | null) => {
+      if (newToken && this.hasLoaded) {
+        this.loadData();
+      }
+    });
+    if (this.hasLoaded && this.target) {
+      this.renderToTarget();
+    }
+  }
+
   async componentDidLoad() {
     await waitForConfig();
 
@@ -80,11 +92,7 @@ export class TransactionList extends UnidyComponent() {
       await this.loadData();
     }
 
-    this.unsubscribeAuth = authOnChange("token", (newToken: string | null) => {
-      if (newToken) {
-        this.loadData();
-      }
-    });
+    this.hasLoaded = true;
   }
 
   disconnectedCallback() {
@@ -145,7 +153,9 @@ export class TransactionList extends UnidyComponent() {
 
       this.loading = false;
 
-      this.uTransactionListSuccess.emit({ items: this.items, paginationMeta: this.paginationMeta });
+      if (this.element.isConnected) {
+        this.uTransactionListSuccess.emit({ items: this.items, paginationMeta: this.paginationMeta });
+      }
     } catch (err) {
       this.logger.error("Unexpected error while loading transactions", err);
       this.error = translateListError("transaction.errors.fetch_failed", "Failed to load transactions", "internal_error");
@@ -169,7 +179,9 @@ export class TransactionList extends UnidyComponent() {
 
   componentDidRender() {
     if (this.target) {
-      requestAnimationFrame(() => this.renderToTarget());
+      requestAnimationFrame(() => {
+        if (this.element.isConnected) this.renderToTarget();
+      });
     }
   }
 

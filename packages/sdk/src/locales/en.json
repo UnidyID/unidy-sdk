@@ -1,5 +1,9 @@
 {
   "auth": {
+    "brands": {
+      "continue_on": "Continue on {{brand}}",
+      "other_accounts": "Your other accounts"
+    },
     "email": {
       "placeholder": "Enter your email"
     },
@@ -13,7 +17,10 @@
     },
     "passkey": {
       "button_text": "Sign in with Passkey",
-      "loading_text": "Authenticating..."
+      "continue_with_passkey": "Continue with passkey",
+      "continue_with_password": "Continue with password",
+      "loading_text": "Authenticating...",
+      "start_new_registration": "Start a new registration"
     },
     "password": {
       "button_text": "Sign in with Password",
@@ -73,6 +80,7 @@
     "authentication_failed": "Authentication failed",
     "bad_request": "Bad request",
     "cannot_finalize": "Cannot complete registration. Please fill in all required fields",
+    "cannot_finalize_missing_fields": "Registration can't be completed because these required fields are missing: {{fields}}. Please contact support.",
     "captcha_execution_failed": "Security verification failed. Please try again",
     "captcha_score_too_low": "Security verification failed. Please try again",
     "captcha_token_missing": "Please complete the security verification",
@@ -80,10 +88,12 @@
     "code_expired": "Verification code has expired. Please request a new one",
     "connection_failed": "Unable to connect to the Unidy server",
     "email_already_registered": "This email is already registered. Please sign in instead",
+    "email_verification_required": "Please verify your email before continuing",
     "expired": "Expired",
     "failed_to_load_profile": "Failed to load profile data. Please check configuration",
     "field_required": "This field is required",
     "invalid_code": "Invalid verification code. Please try again",
+    "invalid_email": "Invalid email address",
     "invalid_id_token": "Invalid ID token",
     "invalid_format": "Invalid format",
     "invalid_input": "Invalid input",
@@ -125,6 +135,7 @@
     "refresh_token_revoked": "Refresh token revoked",
     "registration_expired": "Registration session expired. Please start again",
     "registration_flow_already_exists": "A registration is already in progress for this email",
+    "registration_not_configured": "Passkey registration is unavailable. Please use another sign-in method",
     "registration_not_found": "Registration session not found. Please start again",
     "required_field": "{{field}} is required",
     "reset_password_already_sent": "Reset password email already sent",
@@ -215,6 +226,7 @@
       "error_match_mismatch": "The entered information does not match any account. Please check your details and try again.",
       "error_match_not_found": "No account found for the provided information. Please check your details and try again.",
       "error_no_match": "No matching account found. You can continue without linking.",
+      "error_rate_limited": "Too many attempts. Please wait a moment and try again.",
       "match_confirm_question": "Would you like to link this existing account?",
       "match_found_description": "We found an account linked to your details.",
       "match_found_title": "Account Found!",
@@ -224,6 +236,40 @@
       "rejecting": "Continuing...",
       "skip_button": "Continue without linking",
       "skipping": "Continuing..."
+    }
+  },
+  "ticketTransfer": {
+    "actions": {
+      "accept": "Accept",
+      "cancel": "Cancel transfer",
+      "decline": "Decline",
+      "return": "Return to owner",
+      "revoke": "Revoke transfer"
+    },
+    "errors": {
+      "feature_disabled": "Ticket transfers are not available",
+      "fetch_failed": "Failed to load ticket transfers",
+      "generic": "Something went wrong. Please try again",
+      "missing_ticket": "No ticket selected for transfer",
+      "not_found": "Transfer offer not found",
+      "not_ticket_owner": "You can only transfer tickets you own",
+      "not_transfer_sender": "Only the sender can cancel this transfer",
+      "offer_email_failed": "The transfer email could not be sent. Please try again",
+      "recipient_invite_failed": "The recipient could not be invited. Please try again",
+      "recipient_is_owner": "You cannot transfer a ticket to yourself",
+      "recipient_mismatch": "This transfer offer is addressed to a different account",
+      "ticket_already_transferred": "This ticket has already been transferred",
+      "ticket_not_active": "This ticket is not active",
+      "ticket_not_transferred": "This ticket has not been transferred",
+      "transfer_already_pending": "A transfer offer is already pending for this ticket",
+      "transfer_expired": "This transfer offer has expired",
+      "transfer_not_pending": "This transfer offer is no longer pending"
+    },
+    "form": {
+      "email_label": "Recipient email address",
+      "email_placeholder": "Enter the recipient's email",
+      "submit": "Transfer ticket",
+      "success": "Transfer offer sent to {{email}}"
     }
   }
 }

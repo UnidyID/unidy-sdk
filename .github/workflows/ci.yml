@@ -5,7 +5,7 @@ on:
   push:
     branches:
       - master
-      - '*-stable'
+      - "*-stable"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -74,6 +74,10 @@ jobs:
         run: bun run build
         working-directory: packages/sdk
 
+      - name: Run SDK spec tests
+        run: bunx stencil test --spec
+        working-directory: packages/sdk
+
   build-sdk-react:
     name: Build React SDK
     needs: changes
@@ -99,6 +103,10 @@ jobs:
 
       - name: Build React SDK
         run: bun run build
+        working-directory: packages/sdk-react
+
+      - name: Run React SDK tests
+        run: bun test src
         working-directory: packages/sdk-react
 
   e2e:
@@ -143,6 +151,8 @@ jobs:
         env:
           E2E_API_URL: ${{ secrets.E2E_API_URL }}
           E2E_API_TOKEN: ${{ secrets.E2E_API_TOKEN }}
+          E2E_SDK_BASE_URL: ${{ secrets.E2E_SDK_BASE_URL }}
+          E2E_SDK_API_KEY: ${{ secrets.E2E_SDK_API_KEY }}
           PLAYWRIGHT_BROWSERS_PATH: /opt/ms-playwright
 
       - name: Upload Playwright report

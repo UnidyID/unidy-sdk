@@ -5,6 +5,7 @@
  * It contains typing information for all components that exist in this project.
  */
 import { HTMLStencilElement, JSXBase } from "@stencil/core/internal";
+import { BrandSelectedEvent } from "./auth/components/brand-switcher/brand-switcher";
 import { CaptchaFeature } from "./shared/captcha";
 import { AuthState } from "./auth/store/auth-store";
 import { Config, ConfigChange } from "./shared/components/config/config";
@@ -12,6 +13,7 @@ import { NewsletterButtonFor } from "./newsletter/components/submit-button/newsl
 import { OAuthButtonAction } from "./oauth/components/oauth-button/oauth-button";
 import { OAuthErrorEvent, OAuthSuccessEvent } from "./oauth/components/oauth-provider/oauth-provider";
 import { OAuthTextType } from "./oauth/components/oauth-text/oauth-text";
+import { PasskeySignInMode } from "./auth/passkey-auth";
 import { PasswordFieldFor } from "./auth/components/password-field/password-field";
 import { ProfileRaw } from "./profile/store/profile-store";
 import { Option } from "./shared/components/raw-field/components/Select";
@@ -21,11 +23,14 @@ import { MatchFoundEventDetail } from "./registration/components/registration-in
 import { RegistrationCompleteEvent } from "./registration/components/registration-root/registration-root";
 import { TokenResponse } from "./auth/api/auth";
 import { AuthButtonFor } from "./auth/components/submit-button/auth-submit-button";
-import { ExportFormat } from "./ticketable/api/schemas";
+import { TicketTransferActionSuccessPayload, TicketTransferActionType } from "./ticketable/components/ticket-transfer-action/ticket-transfer-action";
+import { ExportFormat, TicketTransfer } from "./ticketable/api/schemas";
+import { TicketTransferDirection } from "./ticketable/components/ticket-transfer-list/ticket-transfer-list";
 import { PaginationMeta } from "./api";
 import { TicketableItem, TicketableType } from "./ticketable/components/ticketable-list/ticketable-list";
 import { PaginationStore } from "./shared/store/pagination-store";
 import { Transaction } from "./transaction/api/transactions";
+export { BrandSelectedEvent } from "./auth/components/brand-switcher/brand-switcher";
 export { CaptchaFeature } from "./shared/captcha";
 export { AuthState } from "./auth/store/auth-store";
 export { Config, ConfigChange } from "./shared/components/config/config";
@@ -33,6 +38,7 @@ export { NewsletterButtonFor } from "./newsletter/components/submit-button/newsl
 export { OAuthButtonAction } from "./oauth/components/oauth-button/oauth-button";
 export { OAuthErrorEvent, OAuthSuccessEvent } from "./oauth/components/oauth-provider/oauth-provider";
 export { OAuthTextType } from "./oauth/components/oauth-text/oauth-text";
+export { PasskeySignInMode } from "./auth/passkey-auth";
 export { PasswordFieldFor } from "./auth/components/password-field/password-field";
 export { ProfileRaw } from "./profile/store/profile-store";
 export { Option } from "./shared/components/raw-field/components/Select";
@@ -42,7 +48,9 @@ export { MatchFoundEventDetail } from "./registration/components/registration-in
 export { RegistrationCompleteEvent } from "./registration/components/registration-root/registration-root";
 export { TokenResponse } from "./auth/api/auth";
 export { AuthButtonFor } from "./auth/components/submit-button/auth-submit-button";
-export { ExportFormat } from "./ticketable/api/schemas";
+export { TicketTransferActionSuccessPayload, TicketTransferActionType } from "./ticketable/components/ticket-transfer-action/ticket-transfer-action";
+export { ExportFormat, TicketTransfer } from "./ticketable/api/schemas";
+export { TicketTransferDirection } from "./ticketable/components/ticket-transfer-list/ticket-transfer-list";
 export { PaginationMeta } from "./api";
 export { TicketableItem, TicketableType } from "./ticketable/components/ticketable-list/ticketable-list";
 export { PaginationStore } from "./shared/store/pagination-store";
@@ -71,6 +79,39 @@ export namespace Components {
           * @default ""
          */
         "componentClassName": string;
+    }
+    /**
+     * Lists the other brands the signing-in user has an account on, so they can continue there instead.
+     * A brand is a separate login host, so switching is a navigation to that brand's `url` — the backend
+     * derives the brand from the host it is called on. Place this inside the `<u-signin-step>` you want it
+     * to appear in; the step controls visibility.
+     */
+    interface UBrandSwitcher {
+        /**
+          * CSS classes to apply to the wrapper element.
+          * @default ""
+         */
+        "componentClassName": string;
+        /**
+          * CSS classes to apply to the heading.
+          * @default ""
+         */
+        "headingClassName": string;
+        /**
+          * If true, renders brand names without their logos.
+          * @default false
+         */
+        "hideLogos": boolean;
+        /**
+          * CSS classes to apply to each brand link.
+          * @default ""
+         */
+        "itemClassName": string;
+        /**
+          * If true, also lists the brand the user is currently on, turning this into a full brand selector.
+          * @default false
+         */
+        "showCurrent": boolean;
     }
     /**
      * Captcha field component that renders a captcha widget when required
@@ -153,6 +194,11 @@ export namespace Components {
          */
         "ariaLabel": string;
         /**
+          * Input autocomplete tokens. Use "username webauthn" with opt-in conditional passkey sign-in.
+          * @default "email"
+         */
+        "autocomplete": string;
+        /**
           * CSS classes to apply to the input element.
           * @default ""
          */
@@ -220,7 +266,7 @@ export namespace Components {
          */
         "readonlyPlaceholder": string;
         /**
-          * If true, renders the default label above the field.
+          * If true, renders the default label above the field, or next to the checkbox for consent checkboxes. If false, a consent checkbox keeps the label as its accessible name (`aria-label`).
           * @default true
          */
         "renderDefaultLabel": boolean;
@@ -230,7 +276,7 @@ export namespace Components {
          */
         "required": boolean;
         /**
-          * Custom validation function. Returns { valid: boolean, message?: string }.
+          * Custom validation function. Returns { valid: boolean, message?: string }. Not called for consent checkboxes.
          */
         "validationFunc"?: (value: string | string[]) => { valid: boolean; message?: string };
     }
@@ -259,6 +305,11 @@ export namespace Components {
           * Comma-separated list of field names to display. If not provided, all fields are shown.
          */
         "fields"?: string;
+        /**
+          * If true, hides custom attributes that are not linked to the current brand and only show up because the user has a value for them (also when listed in `fields`).
+          * @default false
+         */
+        "hideCrossBrand": boolean;
         /**
           * Optional delay in milliseconds before autosave triggers after the last change. If not set, saves on blur instead.
          */
@@ -294,8 +345,8 @@ export namespace Components {
          */
         "scopes"?: string;
         /**
-          * The OAuth Application ID (service ID) to jump to.
-          * @example "2"
+          * The `unidy_id` (UUID) of the OAuth Application (service) to jump to, as shown in the dashboard URL of the application. Plain integer IDs are still accepted for existing integrations, but are deprecated and will be removed in a future release.
+          * @example "0b9f4c2e-6a1d-4e7b-9c35-8d2a1f6e4b70"
          */
         "serviceId": string;
         /**
@@ -593,22 +644,40 @@ export namespace Components {
     }
     interface UPasskey {
         /**
+          * Set false when closing or hiding a sign-in modal to cancel pending requests and discard prefetched challenges.
+          * @default true
+         */
+        "active": boolean;
+        /**
+          * ID of an element describing the passkey button.
           * @default ""
          */
         "ariaDescribedBy"?: string;
         /**
+          * CSS classes to apply to the button element.
           * @default ""
          */
         "componentClassName": string;
         /**
+          * Opt in to typed-email account lookup and new-account passkey registration via a sibling u-registration-root.
+          * @default false
+         */
+        "continueWithPasskey": boolean;
+        /**
+          * Disable this button and stop its automatic passkey flow.
           * @default false
          */
         "disabled": boolean;
         /**
-          * When true, renders and triggers a discoverable-credential flow without requiring a prior email step.
+          * Allow account discovery without an email lookup. Immediate and conditional modes always use discovery.
           * @default false
          */
         "discoverable": boolean;
+        /**
+          * Standard modal UI by default. Opt in to immediate UI with conditional autofill fallback, or conditional autofill alone.
+          * @default "standard"
+         */
+        "mode": PasskeySignInMode;
     }
     interface UPasswordField {
         /**
@@ -684,9 +753,18 @@ export namespace Components {
         "emptyOption": boolean;
         "field": string;
         /**
+          * Hides the `label` of a `consent_checkbox` and uses it as the checkbox's accessible name (`aria-label`) instead.
+          * @default false
+         */
+        "hideLabel": boolean;
+        /**
           * @default "Please enter a valid phone number."
          */
         "invalidPhoneMessage": string;
+        /**
+          * Text rendered next to the checkbox of a `consent_checkbox`; clicking it toggles the checkbox. Without it, label the checkbox yourself.
+         */
+        "label"?: string;
         "multiSelectOptions"?: MultiSelectOption[];
         "options"?: string | Option[];
         "pattern"?: string;
@@ -703,7 +781,13 @@ export namespace Components {
         "required": boolean;
         "specificPartKey"?: string;
         "tooltip"?: string;
+        /**
+          * The input type: `text`, `email`, `tel`, `password`, `number`, `date`, `radio`, `textarea`, `select`, `checkbox` (multi-select) or `consent_checkbox` (a single checkbox that stores `true` when checked and `null` when unchecked). Unknown types render as `text`.
+         */
         "type": string;
+        /**
+          * Custom validation function. Returns { valid: boolean, message?: string }. Not called for consent checkboxes.
+         */
         "validationFunc"?: (value: string | string[]) => { valid: boolean; message?: string };
         "value"?: string | string[];
     }
@@ -714,9 +798,9 @@ export namespace Components {
         "componentClassName": string;
         "for": "email";
         /**
-          * @default window.location.href
+          * The URL to redirect to after registration. Defaults to the current page at the time of the click. SDK redirect parameters from earlier logins are removed.
          */
-        "redirectUri": string;
+        "redirectUri"?: string;
     }
     interface URegistrationEmailVerification {
         /**
@@ -796,19 +880,43 @@ export namespace Components {
     }
     interface URegistrationPasskey {
         /**
-          * CSS classes to apply to the button element.
+          * Set false when hiding or closing registration to cancel and ignore pending creation results.
+          * @default true
+         */
+        "active": boolean;
+        /**
+          * Automatically try creation once per new flow with typed-email passkey intent, when this step becomes active.
+          * @default false
+         */
+        "autoStart": boolean;
+        /**
+          * CSS classes to apply to the passkey button element.
           * @default ""
          */
         "componentClassName": string;
         /**
-          * Disable the button.
+          * Cancel creation, choose password, and submit this step using the normal ordered onboarding flow.
+         */
+        "continueWithPassword": () => Promise<void>;
+        /**
+          * Disable the button and cancel any outstanding creation.
           * @default false
          */
         "disabled": boolean;
         /**
+          * Tailwind classes for the optional password fallback button.
+          * @default ""
+         */
+        "fallbackClassName": string;
+        /**
           * Optional name for the passkey (defaults to "Passkey").
          */
         "passkeyName"?: string;
+        /**
+          * Offer an explicit password path through the remaining configured registration steps.
+          * @default false
+         */
+        "passwordFallback": boolean;
     }
     interface URegistrationResend {
         /**
@@ -886,12 +994,12 @@ export namespace Components {
          */
         "name": string;
         /**
-          * If true, this step is automatically skipped when the user's email is already verified.
+          * If true, this step is skipped when email is verified and submission is blocked until verification succeeds.
           * @default false
          */
         "requiresEmailVerification": boolean;
         /**
-          * If true, this step is automatically skipped for social login or passwordless flows.
+          * If true, this step is automatically skipped for social login, passwordless flows, or successful opt-in passkey continuation.
           * @default false
          */
         "requiresPassword": boolean;
@@ -965,6 +1073,9 @@ export namespace Components {
           * @default false
          */
         "autoLogin": boolean;
+        /**
+          * Whether this step is currently active or configured to always render.
+         */
         "isActive": () => Promise<boolean>;
         /**
           * The name of this step in the sign-in flow.
@@ -979,6 +1090,9 @@ export namespace Components {
     | "registration"
     | "unconfirmed"
     | "invited";
+        /**
+          * Submit the active step once, including while a previous passkey request is being cancelled.
+         */
         "submit": () => Promise<void>;
     }
     interface USocialLoginButton {
@@ -988,15 +1102,14 @@ export namespace Components {
          */
         "iconOnly": boolean;
         /**
-          * The OAuth provider (google, linkedin, apple, discord, facebook, or unidy).
+          * The OAuth provider (google, linkedin, apple, discord, facebook, unidy, or oidc_<slug> for OpenID Connect providers).
           * @default "google"
          */
         "provider": SocialLoginProvider;
         /**
-          * The URL to redirect to after authentication. Defaults to current page.
-          * @default window.location.href
+          * The URL to redirect to after authentication. Defaults to the current page at the time of the click. SDK redirect parameters from earlier logins are removed.
          */
-        "redirectUri": string;
+        "redirectUri"?: string;
         /**
           * Button theme: 'light' (white background) or 'dark' (dark background).
           * @default "light"
@@ -1025,6 +1138,104 @@ export namespace Components {
          */
         "text"?: string;
     }
+    /**
+     * Button performing an action on a pending ticket transfer.
+     * Used standalone with an explicit `token`, or inside a
+     * `u-ticket-transfer-list` template where the list stamps the `token`
+     * attribute automatically and refetches when the action succeeds.
+     */
+    interface UTicketTransferAction {
+        /**
+          * The action this button performs. Token-based: "accept", "decline", "cancel". Ticket-id-based: "revoke", "return".
+         */
+        "action": TicketTransferActionType;
+        /**
+          * CSS classes to apply to the button element.
+         */
+        "componentClassName"?: string;
+        /**
+          * Disables the button. Stamped automatically on skeleton items inside list templates.
+          * @default false
+         */
+        "disabled": boolean;
+        /**
+          * The ticket id. Required for revoke/return. Stamped automatically inside a u-ticketable-list template.
+         */
+        "ticketId"?: string;
+        /**
+          * The transfer token. Required for accept/decline/cancel. Stamped automatically inside a u-ticket-transfer-list template.
+         */
+        "token"?: string;
+    }
+    /**
+     * Form to send a ticket transfer offer to an email address.
+     * Used standalone with an explicit `ticket-id`, or inside a
+     * `u-ticketable-list` ticket template where the list stamps the
+     * `ticket-id` attribute automatically.
+     */
+    interface UTicketTransferForm {
+        /**
+          * CSS classes to apply to the submit button element.
+         */
+        "buttonClassName"?: string;
+        /**
+          * CSS classes to apply to the form element.
+         */
+        "componentClassName"?: string;
+        /**
+          * Disables the form controls. Stamped automatically on skeleton items inside a u-ticketable-list template.
+          * @default false
+         */
+        "disabled": boolean;
+        /**
+          * CSS classes to apply to the error message element.
+         */
+        "errorClassName"?: string;
+        /**
+          * CSS classes to apply to the email input element.
+         */
+        "inputClassName"?: string;
+        /**
+          * CSS classes to apply to the success message element.
+         */
+        "successClassName"?: string;
+        /**
+          * The id of the ticket to transfer. Stamped automatically inside a u-ticketable-list template.
+         */
+        "ticketId"?: string;
+    }
+    /**
+     * Lists the user's pending ticket transfers for one direction.
+     * Renders a user-supplied `<template>` per transfer with `<transfer-value>`
+     * substitutions (e.g. `ticket.title`, `sender_email`, `expires_at`) and
+     * `<transfer-conditional>` blocks. `u-ticket-transfer-action` elements inside
+     * the template get the transfer `token` stamped automatically, and the list
+     * refetches after a successful action.
+     */
+    interface UTicketTransferList {
+        /**
+          * CSS classes to apply to the container element.
+         */
+        "containerClass"?: string;
+        /**
+          * Which side of the user's pending transfers to display ('incoming' or 'outgoing').
+         */
+        "direction": TicketTransferDirection;
+        /**
+          * If true, replaces all text content with skeleton loaders.
+          * @default false
+         */
+        "skeletonAllText"?: boolean;
+        /**
+          * Number of skeleton items to show while loading.
+          * @default 3
+         */
+        "skeletonCount": number;
+        /**
+          * CSS selector for the target element where items will be rendered.
+         */
+        "target"?: string;
+    }
     interface UTicketableExport {
         /**
           * CSS classes to apply to the button element.
@@ -1036,7 +1247,7 @@ export namespace Components {
          */
         "exportable": boolean;
         /**
-          * The export format (pdf or pkpass).
+          * The export format (pdf, pkpass or google_wallet).
          */
         "format": ExportFormat;
     }
@@ -1133,6 +1344,10 @@ export namespace Components {
         "target"?: string;
     }
 }
+export interface UBrandSwitcherCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLUBrandSwitcherElement;
+}
 export interface UConfigCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLUConfigElement;
@@ -1173,6 +1388,18 @@ export interface USigninRootCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLUSigninRootElement;
 }
+export interface UTicketTransferActionCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLUTicketTransferActionElement;
+}
+export interface UTicketTransferFormCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLUTicketTransferFormElement;
+}
+export interface UTicketTransferListCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLUTicketTransferListElement;
+}
 export interface UTicketableExportCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLUTicketableExportElement;
@@ -1197,6 +1424,29 @@ declare global {
     var HTMLUBrandConnectButtonElement: {
         prototype: HTMLUBrandConnectButtonElement;
         new (): HTMLUBrandConnectButtonElement;
+    };
+    interface HTMLUBrandSwitcherElementEventMap {
+        "brandSelected": BrandSelectedEvent;
+    }
+    /**
+     * Lists the other brands the signing-in user has an account on, so they can continue there instead.
+     * A brand is a separate login host, so switching is a navigation to that brand's `url` — the backend
+     * derives the brand from the host it is called on. Place this inside the `<u-signin-step>` you want it
+     * to appear in; the step controls visibility.
+     */
+    interface HTMLUBrandSwitcherElement extends Components.UBrandSwitcher, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLUBrandSwitcherElementEventMap>(type: K, listener: (this: HTMLUBrandSwitcherElement, ev: UBrandSwitcherCustomEvent<HTMLUBrandSwitcherElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLUBrandSwitcherElementEventMap>(type: K, listener: (this: HTMLUBrandSwitcherElement, ev: UBrandSwitcherCustomEvent<HTMLUBrandSwitcherElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLUBrandSwitcherElement: {
+        prototype: HTMLUBrandSwitcherElement;
+        new (): HTMLUBrandSwitcherElement;
     };
     /**
      * Captcha field component that renders a captcha widget when required
@@ -1660,6 +1910,86 @@ declare global {
         prototype: HTMLUSubmitButtonElement;
         new (): HTMLUSubmitButtonElement;
     };
+    interface HTMLUTicketTransferActionElementEventMap {
+        "uTicketTransferActionSuccess": TicketTransferActionSuccessPayload;
+        "uTicketTransferActionError": { action: TicketTransferActionType; error: string };
+    }
+    /**
+     * Button performing an action on a pending ticket transfer.
+     * Used standalone with an explicit `token`, or inside a
+     * `u-ticket-transfer-list` template where the list stamps the `token`
+     * attribute automatically and refetches when the action succeeds.
+     */
+    interface HTMLUTicketTransferActionElement extends Components.UTicketTransferAction, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLUTicketTransferActionElementEventMap>(type: K, listener: (this: HTMLUTicketTransferActionElement, ev: UTicketTransferActionCustomEvent<HTMLUTicketTransferActionElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLUTicketTransferActionElementEventMap>(type: K, listener: (this: HTMLUTicketTransferActionElement, ev: UTicketTransferActionCustomEvent<HTMLUTicketTransferActionElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLUTicketTransferActionElement: {
+        prototype: HTMLUTicketTransferActionElement;
+        new (): HTMLUTicketTransferActionElement;
+    };
+    interface HTMLUTicketTransferFormElementEventMap {
+        "uTicketTransferCreateSuccess": { transfer: TicketTransfer };
+        "uTicketTransferCreateError": { error: string };
+    }
+    /**
+     * Form to send a ticket transfer offer to an email address.
+     * Used standalone with an explicit `ticket-id`, or inside a
+     * `u-ticketable-list` ticket template where the list stamps the
+     * `ticket-id` attribute automatically.
+     */
+    interface HTMLUTicketTransferFormElement extends Components.UTicketTransferForm, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLUTicketTransferFormElementEventMap>(type: K, listener: (this: HTMLUTicketTransferFormElement, ev: UTicketTransferFormCustomEvent<HTMLUTicketTransferFormElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLUTicketTransferFormElementEventMap>(type: K, listener: (this: HTMLUTicketTransferFormElement, ev: UTicketTransferFormCustomEvent<HTMLUTicketTransferFormElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLUTicketTransferFormElement: {
+        prototype: HTMLUTicketTransferFormElement;
+        new (): HTMLUTicketTransferFormElement;
+    };
+    interface HTMLUTicketTransferListElementEventMap {
+        "uTicketTransferListSuccess": {
+    direction: TicketTransferDirection;
+    items: TicketTransfer[];
+  };
+        "uTicketTransferListError": {
+    direction?: TicketTransferDirection;
+    error: string;
+  };
+    }
+    /**
+     * Lists the user's pending ticket transfers for one direction.
+     * Renders a user-supplied `<template>` per transfer with `<transfer-value>`
+     * substitutions (e.g. `ticket.title`, `sender_email`, `expires_at`) and
+     * `<transfer-conditional>` blocks. `u-ticket-transfer-action` elements inside
+     * the template get the transfer `token` stamped automatically, and the list
+     * refetches after a successful action.
+     */
+    interface HTMLUTicketTransferListElement extends Components.UTicketTransferList, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLUTicketTransferListElementEventMap>(type: K, listener: (this: HTMLUTicketTransferListElement, ev: UTicketTransferListCustomEvent<HTMLUTicketTransferListElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLUTicketTransferListElementEventMap>(type: K, listener: (this: HTMLUTicketTransferListElement, ev: UTicketTransferListCustomEvent<HTMLUTicketTransferListElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLUTicketTransferListElement: {
+        prototype: HTMLUTicketTransferListElement;
+        new (): HTMLUTicketTransferListElement;
+    };
     interface HTMLUTicketableExportElementEventMap {
         "uTicketableExportSuccess": { url: string; format: ExportFormat };
         "uTicketableExportError": { error: string };
@@ -1729,6 +2059,7 @@ declare global {
     interface HTMLElementTagNameMap {
         "u-back-button": HTMLUBackButtonElement;
         "u-brand-connect-button": HTMLUBrandConnectButtonElement;
+        "u-brand-switcher": HTMLUBrandSwitcherElement;
         "u-captcha-field": HTMLUCaptchaFieldElement;
         "u-conditional-render": HTMLUConditionalRenderElement;
         "u-config": HTMLUConfigElement;
@@ -1783,13 +2114,16 @@ declare global {
         "u-social-login-button": HTMLUSocialLoginButtonElement;
         "u-spinner": HTMLUSpinnerElement;
         "u-submit-button": HTMLUSubmitButtonElement;
+        "u-ticket-transfer-action": HTMLUTicketTransferActionElement;
+        "u-ticket-transfer-form": HTMLUTicketTransferFormElement;
+        "u-ticket-transfer-list": HTMLUTicketTransferListElement;
         "u-ticketable-export": HTMLUTicketableExportElement;
         "u-ticketable-list": HTMLUTicketableListElement;
         "u-transaction-list": HTMLUTransactionListElement;
     }
 }
 declare namespace LocalJSX {
-    type OneOf<K extends string, PropT, AttrT = PropT> = { [P in K]: PropT } & { [P in `attr:${K}` | `prop:${K}`]?: never } | { [P in `attr:${K}`]: AttrT } & { [P in K | `prop:${K}`]?: never } | { [P in `prop:${K}`]: PropT } & { [P in K | `attr:${K}`]?: never };
+    type OneOf<K extends string, PropT, AttrT = PropT> = { [P in K]: PropT } & { [P in `attr:${K}`]?: never } | { [P in `attr:${K}`]: AttrT } & { [P in K]?: never };
 
     interface UBackButton {
         /**
@@ -1814,6 +2148,43 @@ declare namespace LocalJSX {
           * @default ""
          */
         "componentClassName"?: string;
+    }
+    /**
+     * Lists the other brands the signing-in user has an account on, so they can continue there instead.
+     * A brand is a separate login host, so switching is a navigation to that brand's `url` — the backend
+     * derives the brand from the host it is called on. Place this inside the `<u-signin-step>` you want it
+     * to appear in; the step controls visibility.
+     */
+    interface UBrandSwitcher {
+        /**
+          * CSS classes to apply to the wrapper element.
+          * @default ""
+         */
+        "componentClassName"?: string;
+        /**
+          * CSS classes to apply to the heading.
+          * @default ""
+         */
+        "headingClassName"?: string;
+        /**
+          * If true, renders brand names without their logos.
+          * @default false
+         */
+        "hideLogos"?: boolean;
+        /**
+          * CSS classes to apply to each brand link.
+          * @default ""
+         */
+        "itemClassName"?: string;
+        /**
+          * Fired when a brand is chosen, before navigating to it. Call `preventDefault()` on the event to suppress the navigation and route to the brand yourself.
+         */
+        "onBrandSelected"?: (event: UBrandSwitcherCustomEvent<BrandSelectedEvent>) => void;
+        /**
+          * If true, also lists the brand the user is currently on, turning this into a full brand selector.
+          * @default false
+         */
+        "showCurrent"?: boolean;
     }
     /**
      * Captcha field component that renders a captcha widget when required
@@ -1904,6 +2275,11 @@ declare namespace LocalJSX {
          */
         "ariaLabel"?: string;
         /**
+          * Input autocomplete tokens. Use "username webauthn" with opt-in conditional passkey sign-in.
+          * @default "email"
+         */
+        "autocomplete"?: string;
+        /**
           * CSS classes to apply to the input element.
           * @default ""
          */
@@ -1971,7 +2347,7 @@ declare namespace LocalJSX {
          */
         "readonlyPlaceholder"?: string;
         /**
-          * If true, renders the default label above the field.
+          * If true, renders the default label above the field, or next to the checkbox for consent checkboxes. If false, a consent checkbox keeps the label as its accessible name (`aria-label`).
           * @default true
          */
         "renderDefaultLabel"?: boolean;
@@ -1981,7 +2357,7 @@ declare namespace LocalJSX {
          */
         "required"?: boolean;
         /**
-          * Custom validation function. Returns { valid: boolean, message?: string }.
+          * Custom validation function. Returns { valid: boolean, message?: string }. Not called for consent checkboxes.
          */
         "validationFunc"?: (value: string | string[]) => { valid: boolean; message?: string };
     }
@@ -2010,6 +2386,11 @@ declare namespace LocalJSX {
           * Comma-separated list of field names to display. If not provided, all fields are shown.
          */
         "fields"?: string;
+        /**
+          * If true, hides custom attributes that are not linked to the current brand and only show up because the user has a value for them (also when listed in `fields`).
+          * @default false
+         */
+        "hideCrossBrand"?: boolean;
         /**
           * Optional delay in milliseconds before autosave triggers after the last change. If not set, saves on blur instead.
          */
@@ -2041,8 +2422,8 @@ declare namespace LocalJSX {
          */
         "scopes"?: string;
         /**
-          * The OAuth Application ID (service ID) to jump to.
-          * @example "2"
+          * The `unidy_id` (UUID) of the OAuth Application (service) to jump to, as shown in the dashboard URL of the application. Plain integer IDs are still accepted for existing integrations, but are deprecated and will be removed in a future release.
+          * @example "0b9f4c2e-6a1d-4e7b-9c35-8d2a1f6e4b70"
          */
         "serviceId": string;
         /**
@@ -2333,22 +2714,40 @@ declare namespace LocalJSX {
     }
     interface UPasskey {
         /**
+          * Set false when closing or hiding a sign-in modal to cancel pending requests and discard prefetched challenges.
+          * @default true
+         */
+        "active"?: boolean;
+        /**
+          * ID of an element describing the passkey button.
           * @default ""
          */
         "ariaDescribedBy"?: string;
         /**
+          * CSS classes to apply to the button element.
           * @default ""
          */
         "componentClassName"?: string;
         /**
+          * Opt in to typed-email account lookup and new-account passkey registration via a sibling u-registration-root.
+          * @default false
+         */
+        "continueWithPasskey"?: boolean;
+        /**
+          * Disable this button and stop its automatic passkey flow.
           * @default false
          */
         "disabled"?: boolean;
         /**
-          * When true, renders and triggers a discoverable-credential flow without requiring a prior email step.
+          * Allow account discovery without an email lookup. Immediate and conditional modes always use discovery.
           * @default false
          */
         "discoverable"?: boolean;
+        /**
+          * Standard modal UI by default. Opt in to immediate UI with conditional autofill fallback, or conditional autofill alone.
+          * @default "standard"
+         */
+        "mode"?: PasskeySignInMode;
     }
     interface UPasswordField {
         /**
@@ -2434,12 +2833,21 @@ declare namespace LocalJSX {
         "emptyOption"?: boolean;
         "field": string;
         /**
+          * Hides the `label` of a `consent_checkbox` and uses it as the checkbox's accessible name (`aria-label`) instead.
+          * @default false
+         */
+        "hideLabel"?: boolean;
+        /**
           * @default "Please enter a valid phone number."
          */
         "invalidPhoneMessage"?: string;
+        /**
+          * Text rendered next to the checkbox of a `consent_checkbox`; clicking it toggles the checkbox. Without it, label the checkbox yourself.
+         */
+        "label"?: string;
         "multiSelectOptions"?: MultiSelectOption[];
         /**
-          * Emitted when the user presses Enter (or Cmd/Ctrl+Enter in textareas) to submit the field value.
+          * Emitted when the user presses Enter (or Cmd/Ctrl+Enter in textareas) to submit the field value. In a profile it is also emitted when a consent checkbox changes to a valid value, so autosave stores it right away.
          */
         "onUFieldSubmit"?: (event: URawFieldCustomEvent<{ field: string }>) => void;
         "options"?: string | Option[];
@@ -2457,7 +2865,13 @@ declare namespace LocalJSX {
         "required"?: boolean;
         "specificPartKey"?: string;
         "tooltip"?: string;
+        /**
+          * The input type: `text`, `email`, `tel`, `password`, `number`, `date`, `radio`, `textarea`, `select`, `checkbox` (multi-select) or `consent_checkbox` (a single checkbox that stores `true` when checked and `null` when unchecked). Unknown types render as `text`.
+         */
         "type": string;
+        /**
+          * Custom validation function. Returns { valid: boolean, message?: string }. Not called for consent checkboxes.
+         */
         "validationFunc"?: (value: string | string[]) => { valid: boolean; message?: string };
         "value"?: string | string[];
     }
@@ -2468,7 +2882,7 @@ declare namespace LocalJSX {
         "componentClassName"?: string;
         "for": "email";
         /**
-          * @default window.location.href
+          * The URL to redirect to after registration. Defaults to the current page at the time of the click. SDK redirect parameters from earlier logins are removed.
          */
         "redirectUri"?: string;
     }
@@ -2554,19 +2968,39 @@ declare namespace LocalJSX {
     }
     interface URegistrationPasskey {
         /**
-          * CSS classes to apply to the button element.
+          * Set false when hiding or closing registration to cancel and ignore pending creation results.
+          * @default true
+         */
+        "active"?: boolean;
+        /**
+          * Automatically try creation once per new flow with typed-email passkey intent, when this step becomes active.
+          * @default false
+         */
+        "autoStart"?: boolean;
+        /**
+          * CSS classes to apply to the passkey button element.
           * @default ""
          */
         "componentClassName"?: string;
         /**
-          * Disable the button.
+          * Disable the button and cancel any outstanding creation.
           * @default false
          */
         "disabled"?: boolean;
         /**
+          * Tailwind classes for the optional password fallback button.
+          * @default ""
+         */
+        "fallbackClassName"?: string;
+        /**
           * Optional name for the passkey (defaults to "Passkey").
          */
         "passkeyName"?: string;
+        /**
+          * Offer an explicit password path through the remaining configured registration steps.
+          * @default false
+         */
+        "passwordFallback"?: boolean;
     }
     interface URegistrationResend {
         /**
@@ -2640,12 +3074,12 @@ declare namespace LocalJSX {
          */
         "name": string;
         /**
-          * If true, this step is automatically skipped when the user's email is already verified.
+          * If true, this step is skipped when email is verified and submission is blocked until verification succeeds.
           * @default false
          */
         "requiresEmailVerification"?: boolean;
         /**
-          * If true, this step is automatically skipped for social login or passwordless flows.
+          * If true, this step is automatically skipped for social login, passwordless flows, or successful opt-in passkey continuation.
           * @default false
          */
         "requiresPassword"?: boolean;
@@ -2740,13 +3174,12 @@ declare namespace LocalJSX {
          */
         "iconOnly"?: boolean;
         /**
-          * The OAuth provider (google, linkedin, apple, discord, facebook, or unidy).
+          * The OAuth provider (google, linkedin, apple, discord, facebook, unidy, or oidc_<slug> for OpenID Connect providers).
           * @default "google"
          */
         "provider"?: SocialLoginProvider;
         /**
-          * The URL to redirect to after authentication. Defaults to current page.
-          * @default window.location.href
+          * The URL to redirect to after authentication. Defaults to the current page at the time of the click. SDK redirect parameters from earlier logins are removed.
          */
         "redirectUri"?: string;
         /**
@@ -2777,6 +3210,134 @@ declare namespace LocalJSX {
          */
         "text"?: string;
     }
+    /**
+     * Button performing an action on a pending ticket transfer.
+     * Used standalone with an explicit `token`, or inside a
+     * `u-ticket-transfer-list` template where the list stamps the `token`
+     * attribute automatically and refetches when the action succeeds.
+     */
+    interface UTicketTransferAction {
+        /**
+          * The action this button performs. Token-based: "accept", "decline", "cancel". Ticket-id-based: "revoke", "return".
+         */
+        "action": TicketTransferActionType;
+        /**
+          * CSS classes to apply to the button element.
+         */
+        "componentClassName"?: string;
+        /**
+          * Disables the button. Stamped automatically on skeleton items inside list templates.
+          * @default false
+         */
+        "disabled"?: boolean;
+        /**
+          * Fired when the action fails. Contains the action and the error code.
+         */
+        "onUTicketTransferActionError"?: (event: UTicketTransferActionCustomEvent<{ action: TicketTransferActionType; error: string }>) => void;
+        /**
+          * Fired when the action completes successfully. Payload differs by action type.
+         */
+        "onUTicketTransferActionSuccess"?: (event: UTicketTransferActionCustomEvent<TicketTransferActionSuccessPayload>) => void;
+        /**
+          * The ticket id. Required for revoke/return. Stamped automatically inside a u-ticketable-list template.
+         */
+        "ticketId"?: string;
+        /**
+          * The transfer token. Required for accept/decline/cancel. Stamped automatically inside a u-ticket-transfer-list template.
+         */
+        "token"?: string;
+    }
+    /**
+     * Form to send a ticket transfer offer to an email address.
+     * Used standalone with an explicit `ticket-id`, or inside a
+     * `u-ticketable-list` ticket template where the list stamps the
+     * `ticket-id` attribute automatically.
+     */
+    interface UTicketTransferForm {
+        /**
+          * CSS classes to apply to the submit button element.
+         */
+        "buttonClassName"?: string;
+        /**
+          * CSS classes to apply to the form element.
+         */
+        "componentClassName"?: string;
+        /**
+          * Disables the form controls. Stamped automatically on skeleton items inside a u-ticketable-list template.
+          * @default false
+         */
+        "disabled"?: boolean;
+        /**
+          * CSS classes to apply to the error message element.
+         */
+        "errorClassName"?: string;
+        /**
+          * CSS classes to apply to the email input element.
+         */
+        "inputClassName"?: string;
+        /**
+          * Fired when sending a transfer offer fails. Contains the error code.
+         */
+        "onUTicketTransferCreateError"?: (event: UTicketTransferFormCustomEvent<{ error: string }>) => void;
+        /**
+          * Fired when a transfer offer was sent successfully. Contains the created transfer.
+         */
+        "onUTicketTransferCreateSuccess"?: (event: UTicketTransferFormCustomEvent<{ transfer: TicketTransfer }>) => void;
+        /**
+          * CSS classes to apply to the success message element.
+         */
+        "successClassName"?: string;
+        /**
+          * The id of the ticket to transfer. Stamped automatically inside a u-ticketable-list template.
+         */
+        "ticketId"?: string;
+    }
+    /**
+     * Lists the user's pending ticket transfers for one direction.
+     * Renders a user-supplied `<template>` per transfer with `<transfer-value>`
+     * substitutions (e.g. `ticket.title`, `sender_email`, `expires_at`) and
+     * `<transfer-conditional>` blocks. `u-ticket-transfer-action` elements inside
+     * the template get the transfer `token` stamped automatically, and the list
+     * refetches after a successful action.
+     */
+    interface UTicketTransferList {
+        /**
+          * CSS classes to apply to the container element.
+         */
+        "containerClass"?: string;
+        /**
+          * Which side of the user's pending transfers to display ('incoming' or 'outgoing').
+         */
+        "direction": TicketTransferDirection;
+        /**
+          * Fired when fetching transfers fails. Contains the error message.
+         */
+        "onUTicketTransferListError"?: (event: UTicketTransferListCustomEvent<{
+    direction?: TicketTransferDirection;
+    error: string;
+  }>) => void;
+        /**
+          * Fired when transfers are successfully fetched. Contains the direction and items.
+         */
+        "onUTicketTransferListSuccess"?: (event: UTicketTransferListCustomEvent<{
+    direction: TicketTransferDirection;
+    items: TicketTransfer[];
+  }>) => void;
+        /**
+          * If true, replaces all text content with skeleton loaders.
+          * @default false
+         */
+        "skeletonAllText"?: boolean;
+        /**
+          * Number of skeleton items to show while loading.
+          * @default 3
+         */
+        "skeletonCount"?: number;
+        /**
+          * CSS selector for the target element where items will be rendered.
+         */
+        "target"?: string;
+    }
     interface UTicketableExport {
         /**
           * CSS classes to apply to the button element.
@@ -2788,7 +3349,7 @@ declare namespace LocalJSX {
          */
         "exportable"?: boolean;
         /**
-          * The export format (pdf or pkpass).
+          * The export format (pdf, pkpass or google_wallet).
          */
         "format": ExportFormat;
         "onUTicketableExportError"?: (event: UTicketableExportCustomEvent<{ error: string }>) => void;
@@ -2923,6 +3484,13 @@ declare namespace LocalJSX {
         "componentClassName": string;
         "action": "connect" | "cancel";
     }
+    interface UBrandSwitcherAttributes {
+        "componentClassName": string;
+        "itemClassName": string;
+        "headingClassName": string;
+        "showCurrent": boolean;
+        "hideLogos": boolean;
+    }
     interface UCaptchaFieldAttributes {
         "feature": CaptchaFeature;
         "componentClassName": string;
@@ -2946,6 +3514,7 @@ declare namespace LocalJSX {
         "componentClassName": string;
         "ariaLabel": string;
         "disabled": boolean;
+        "autocomplete": string;
     }
     interface UErrorMessageAttributes {
         "componentClassName": string;
@@ -2974,6 +3543,7 @@ declare namespace LocalJSX {
         "enableAutosave": boolean;
         "saveDelay": number;
         "submitButtonClassName": string;
+        "hideCrossBrand": boolean;
     }
     interface UJumpToServiceAttributes {
         "serviceId": string;
@@ -3079,6 +3649,9 @@ declare namespace LocalJSX {
         "componentClassName": string;
         "ariaDescribedBy": string;
         "discoverable": boolean;
+        "mode": PasskeySignInMode;
+        "active": boolean;
+        "continueWithPasskey": boolean;
     }
     interface UPasswordFieldAttributes {
         "for": PasswordFieldFor;
@@ -3105,6 +3678,8 @@ declare namespace LocalJSX {
         "disabled": boolean;
         "tooltip": string;
         "type": string;
+        "label": string;
+        "hideLabel": boolean;
         "placeholder": string;
         "options": string | Option[];
         "emptyOption": boolean;
@@ -3146,6 +3721,10 @@ declare namespace LocalJSX {
         "componentClassName": string;
         "passkeyName": string;
         "disabled": boolean;
+        "active": boolean;
+        "autoStart": boolean;
+        "passwordFallback": boolean;
+        "fallbackClassName": string;
     }
     interface URegistrationResendAttributes {
         "componentClassName": string;
@@ -3213,6 +3792,29 @@ declare namespace LocalJSX {
         "disabled": boolean;
         "componentClassName": string;
     }
+    interface UTicketTransferActionAttributes {
+        "action": TicketTransferActionType;
+        "token": string;
+        "ticketId": string;
+        "disabled": boolean;
+        "componentClassName": string;
+    }
+    interface UTicketTransferFormAttributes {
+        "ticketId": string;
+        "disabled": boolean;
+        "componentClassName": string;
+        "inputClassName": string;
+        "buttonClassName": string;
+        "errorClassName": string;
+        "successClassName": string;
+    }
+    interface UTicketTransferListAttributes {
+        "direction": TicketTransferDirection;
+        "target": string;
+        "containerClass": string;
+        "skeletonCount": number;
+        "skeletonAllText": boolean;
+    }
     interface UTicketableExportAttributes {
         "format": ExportFormat;
         "componentClassName": string;
@@ -3241,6 +3843,7 @@ declare namespace LocalJSX {
     interface IntrinsicElements {
         "u-back-button": Omit<UBackButton, keyof UBackButtonAttributes> & { [K in keyof UBackButton & keyof UBackButtonAttributes]?: UBackButton[K] } & { [K in keyof UBackButton & keyof UBackButtonAttributes as `attr:${K}`]?: UBackButtonAttributes[K] } & { [K in keyof UBackButton & keyof UBackButtonAttributes as `prop:${K}`]?: UBackButton[K] };
         "u-brand-connect-button": Omit<UBrandConnectButton, keyof UBrandConnectButtonAttributes> & { [K in keyof UBrandConnectButton & keyof UBrandConnectButtonAttributes]?: UBrandConnectButton[K] } & { [K in keyof UBrandConnectButton & keyof UBrandConnectButtonAttributes as `attr:${K}`]?: UBrandConnectButtonAttributes[K] } & { [K in keyof UBrandConnectButton & keyof UBrandConnectButtonAttributes as `prop:${K}`]?: UBrandConnectButton[K] };
+        "u-brand-switcher": Omit<UBrandSwitcher, keyof UBrandSwitcherAttributes> & { [K in keyof UBrandSwitcher & keyof UBrandSwitcherAttributes]?: UBrandSwitcher[K] } & { [K in keyof UBrandSwitcher & keyof UBrandSwitcherAttributes as `attr:${K}`]?: UBrandSwitcherAttributes[K] } & { [K in keyof UBrandSwitcher & keyof UBrandSwitcherAttributes as `prop:${K}`]?: UBrandSwitcher[K] };
         "u-captcha-field": Omit<UCaptchaField, keyof UCaptchaFieldAttributes> & { [K in keyof UCaptchaField & keyof UCaptchaFieldAttributes]?: UCaptchaField[K] } & { [K in keyof UCaptchaField & keyof UCaptchaFieldAttributes as `attr:${K}`]?: UCaptchaFieldAttributes[K] } & { [K in keyof UCaptchaField & keyof UCaptchaFieldAttributes as `prop:${K}`]?: UCaptchaField[K] };
         "u-conditional-render": Omit<UConditionalRender, keyof UConditionalRenderAttributes> & { [K in keyof UConditionalRender & keyof UConditionalRenderAttributes]?: UConditionalRender[K] } & { [K in keyof UConditionalRender & keyof UConditionalRenderAttributes as `attr:${K}`]?: UConditionalRenderAttributes[K] } & { [K in keyof UConditionalRender & keyof UConditionalRenderAttributes as `prop:${K}`]?: UConditionalRender[K] };
         "u-config": Omit<UConfig, keyof UConfigAttributes> & { [K in keyof UConfig & keyof UConfigAttributes]?: UConfig[K] } & { [K in keyof UConfig & keyof UConfigAttributes as `attr:${K}`]?: UConfigAttributes[K] } & { [K in keyof UConfig & keyof UConfigAttributes as `prop:${K}`]?: UConfig[K] };
@@ -3295,6 +3898,9 @@ declare namespace LocalJSX {
         "u-social-login-button": Omit<USocialLoginButton, keyof USocialLoginButtonAttributes> & { [K in keyof USocialLoginButton & keyof USocialLoginButtonAttributes]?: USocialLoginButton[K] } & { [K in keyof USocialLoginButton & keyof USocialLoginButtonAttributes as `attr:${K}`]?: USocialLoginButtonAttributes[K] } & { [K in keyof USocialLoginButton & keyof USocialLoginButtonAttributes as `prop:${K}`]?: USocialLoginButton[K] };
         "u-spinner": USpinner;
         "u-submit-button": Omit<USubmitButton, keyof USubmitButtonAttributes> & { [K in keyof USubmitButton & keyof USubmitButtonAttributes]?: USubmitButton[K] } & { [K in keyof USubmitButton & keyof USubmitButtonAttributes as `attr:${K}`]?: USubmitButtonAttributes[K] } & { [K in keyof USubmitButton & keyof USubmitButtonAttributes as `prop:${K}`]?: USubmitButton[K] };
+        "u-ticket-transfer-action": Omit<UTicketTransferAction, keyof UTicketTransferActionAttributes> & { [K in keyof UTicketTransferAction & keyof UTicketTransferActionAttributes]?: UTicketTransferAction[K] } & { [K in keyof UTicketTransferAction & keyof UTicketTransferActionAttributes as `attr:${K}`]?: UTicketTransferActionAttributes[K] } & { [K in keyof UTicketTransferAction & keyof UTicketTransferActionAttributes as `prop:${K}`]?: UTicketTransferAction[K] } & OneOf<"action", UTicketTransferAction["action"], UTicketTransferActionAttributes["action"]>;
+        "u-ticket-transfer-form": Omit<UTicketTransferForm, keyof UTicketTransferFormAttributes> & { [K in keyof UTicketTransferForm & keyof UTicketTransferFormAttributes]?: UTicketTransferForm[K] } & { [K in keyof UTicketTransferForm & keyof UTicketTransferFormAttributes as `attr:${K}`]?: UTicketTransferFormAttributes[K] } & { [K in keyof UTicketTransferForm & keyof UTicketTransferFormAttributes as `prop:${K}`]?: UTicketTransferForm[K] };
+        "u-ticket-transfer-list": Omit<UTicketTransferList, keyof UTicketTransferListAttributes> & { [K in keyof UTicketTransferList & keyof UTicketTransferListAttributes]?: UTicketTransferList[K] } & { [K in keyof UTicketTransferList & keyof UTicketTransferListAttributes as `attr:${K}`]?: UTicketTransferListAttributes[K] } & { [K in keyof UTicketTransferList & keyof UTicketTransferListAttributes as `prop:${K}`]?: UTicketTransferList[K] } & OneOf<"direction", UTicketTransferList["direction"], UTicketTransferListAttributes["direction"]>;
         "u-ticketable-export": Omit<UTicketableExport, keyof UTicketableExportAttributes> & { [K in keyof UTicketableExport & keyof UTicketableExportAttributes]?: UTicketableExport[K] } & { [K in keyof UTicketableExport & keyof UTicketableExportAttributes as `attr:${K}`]?: UTicketableExportAttributes[K] } & { [K in keyof UTicketableExport & keyof UTicketableExportAttributes as `prop:${K}`]?: UTicketableExport[K] } & OneOf<"format", UTicketableExport["format"], UTicketableExportAttributes["format"]>;
         "u-ticketable-list": Omit<UTicketableList, keyof UTicketableListAttributes> & { [K in keyof UTicketableList & keyof UTicketableListAttributes]?: UTicketableList[K] } & { [K in keyof UTicketableList & keyof UTicketableListAttributes as `attr:${K}`]?: UTicketableListAttributes[K] } & { [K in keyof UTicketableList & keyof UTicketableListAttributes as `prop:${K}`]?: UTicketableList[K] } & OneOf<"ticketableType", UTicketableList["ticketableType"], UTicketableListAttributes["ticketableType"]>;
         "u-transaction-list": Omit<UTransactionList, keyof UTransactionListAttributes> & { [K in keyof UTransactionList & keyof UTransactionListAttributes]?: UTransactionList[K] } & { [K in keyof UTransactionList & keyof UTransactionListAttributes as `attr:${K}`]?: UTransactionListAttributes[K] } & { [K in keyof UTransactionList & keyof UTransactionListAttributes as `prop:${K}`]?: UTransactionList[K] };
@@ -3306,6 +3912,13 @@ declare module "@stencil/core" {
         interface IntrinsicElements {
             "u-back-button": LocalJSX.IntrinsicElements["u-back-button"] & JSXBase.HTMLAttributes<HTMLUBackButtonElement>;
             "u-brand-connect-button": LocalJSX.IntrinsicElements["u-brand-connect-button"] & JSXBase.HTMLAttributes<HTMLUBrandConnectButtonElement>;
+            /**
+             * Lists the other brands the signing-in user has an account on, so they can continue there instead.
+             * A brand is a separate login host, so switching is a navigation to that brand's `url` — the backend
+             * derives the brand from the host it is called on. Place this inside the `<u-signin-step>` you want it
+             * to appear in; the step controls visibility.
+             */
+            "u-brand-switcher": LocalJSX.IntrinsicElements["u-brand-switcher"] & JSXBase.HTMLAttributes<HTMLUBrandSwitcherElement>;
             /**
              * Captcha field component that renders a captcha widget when required
              * Usage:
@@ -3371,6 +3984,29 @@ declare module "@stencil/core" {
             "u-social-login-button": LocalJSX.IntrinsicElements["u-social-login-button"] & JSXBase.HTMLAttributes<HTMLUSocialLoginButtonElement>;
             "u-spinner": LocalJSX.IntrinsicElements["u-spinner"] & JSXBase.HTMLAttributes<HTMLUSpinnerElement>;
             "u-submit-button": LocalJSX.IntrinsicElements["u-submit-button"] & JSXBase.HTMLAttributes<HTMLUSubmitButtonElement>;
+            /**
+             * Button performing an action on a pending ticket transfer.
+             * Used standalone with an explicit `token`, or inside a
+             * `u-ticket-transfer-list` template where the list stamps the `token`
+             * attribute automatically and refetches when the action succeeds.
+             */
+            "u-ticket-transfer-action": LocalJSX.IntrinsicElements["u-ticket-transfer-action"] & JSXBase.HTMLAttributes<HTMLUTicketTransferActionElement>;
+            /**
+             * Form to send a ticket transfer offer to an email address.
+             * Used standalone with an explicit `ticket-id`, or inside a
+             * `u-ticketable-list` ticket template where the list stamps the
+             * `ticket-id` attribute automatically.
+             */
+            "u-ticket-transfer-form": LocalJSX.IntrinsicElements["u-ticket-transfer-form"] & JSXBase.HTMLAttributes<HTMLUTicketTransferFormElement>;
+            /**
+             * Lists the user's pending ticket transfers for one direction.
+             * Renders a user-supplied `<template>` per transfer with `<transfer-value>`
+             * substitutions (e.g. `ticket.title`, `sender_email`, `expires_at`) and
+             * `<transfer-conditional>` blocks. `u-ticket-transfer-action` elements inside
+             * the template get the transfer `token` stamped automatically, and the list
+             * refetches after a successful action.
+             */
+            "u-ticket-transfer-list": LocalJSX.IntrinsicElements["u-ticket-transfer-list"] & JSXBase.HTMLAttributes<HTMLUTicketTransferListElement>;
             "u-ticketable-export": LocalJSX.IntrinsicElements["u-ticketable-export"] & JSXBase.HTMLAttributes<HTMLUTicketableExportElement>;
             "u-ticketable-list": LocalJSX.IntrinsicElements["u-ticketable-list"] & JSXBase.HTMLAttributes<HTMLUTicketableListElement>;
             "u-transaction-list": LocalJSX.IntrinsicElements["u-transaction-list"] & JSXBase.HTMLAttributes<HTMLUTransactionListElement>;

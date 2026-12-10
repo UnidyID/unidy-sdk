@@ -1,13 +1,13 @@
-import * as Sentry from "@sentry/browser";
 import { jwtDecode } from "jwt-decode";
 import type { UnidyClient } from "../api";
 import { getUnidyClient } from "../api";
 import { t } from "../i18n";
+import { captureException } from "../shared/sentry";
 import { waitForConfig } from "../shared/store/unidy-store";
 import { AuthHelpers } from "./auth-helpers";
 import { authState, authStore } from "./store/auth-store";
 
-const DEFAULT_TOKEN_EXPIRATION_BUFFER_SECONDS = 10;
+export const DEFAULT_TOKEN_EXPIRATION_BUFFER_SECONDS = 10;
 
 /**
  * Decoded JWT payload for Unidy auth tokens.
@@ -216,7 +216,7 @@ export class Auth {
       const currentTime = Date.now() / 1000;
       return decoded.exp > currentTime + expirationBuffer;
     } catch (error) {
-      Sentry.captureException(error);
+      captureException(error);
       return false;
     }
   }
@@ -267,7 +267,7 @@ export class Auth {
     try {
       return jwtDecode<TokenPayload>(token);
     } catch (error) {
-      Sentry.captureException(error);
+      captureException(error);
       return null;
     }
   }
@@ -294,6 +294,8 @@ export class Auth {
 
     // Mark settled regardless of outcome — local state is already cleared.
     this.markReady();
+
+    document.dispatchEvent(new CustomEvent("unidySignOut", { bubbles: false }));
 
     if (error) {
       return this.createAuthError(t("errors.sign_out_failed", { reason: error }), "SIGN_OUT_FAILED", false);

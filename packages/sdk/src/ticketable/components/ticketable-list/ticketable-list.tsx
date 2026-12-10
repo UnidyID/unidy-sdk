@@ -1,7 +1,8 @@
-import { Component, Event, type EventEmitter, Host, h, Prop, State, Watch } from "@stencil/core";
+import { Component, Event, type EventEmitter, Host, h, Listen, Prop, State, Watch } from "@stencil/core";
+import { jwtDecode } from "jwt-decode";
 import type { PaginationMeta } from "../../../api";
 import { getUnidyClient } from "../../../api";
-import { Auth } from "../../../auth";
+import { Auth, type TokenPayload } from "../../../auth";
 import { onChange as authOnChange } from "../../../auth/store/auth-store";
 import { t } from "../../../i18n";
 import { UnidyComponent } from "../../../shared/base/component";
@@ -11,12 +12,53 @@ import { waitForConfig } from "../../../shared/store/unidy-store";
 import type { Subscription } from "../../api/subscriptions";
 import type { Ticket } from "../../api/tickets";
 
+/** Returns true when a ticket is currently held by another user (transferred-away state). */
+function isTransferredAway(item: Ticket): boolean {
+  return item.holder_id != null && item.holder_id !== item.user_id;
+}
+
+/**
+ * Adds transfer state relative to the signed-in user so templates can use it
+ * in `<ticketable-conditional when="...">`. Tickets only.
+ * - `transferable`: the user owns the ticket and currently holds it.
+ * - `transferred_away`: the user owns the ticket but someone else holds it.
+ * - `held_by_me`: someone else owns the ticket and the user holds it.
+ * All three are false when the backend reports transfers as disabled (`meta.transfers_enabled`).
+ */
+function withTransferState(item: TicketableItem, userId: string | null, transfersEnabled: boolean | undefined): TicketableItem {
+  if (transfersEnabled === false) {
+    return { ...(item as Ticket), transferable: false, transferred_away: false, held_by_me: false } as TicketableItem;
+  }
+  if (!userId || !("holder_id" in item || "user_id" in item)) return item;
+  const ticket = item as Ticket;
+  const holder = ticket.holder_id ?? null;
+  const owned = ticket.user_id === userId;
+  return {
+    ...ticket,
+    transferred_away: owned && holder !== null && holder !== userId,
+    held_by_me: !owned && holder === userId,
+    transferable: owned && (holder === null || holder === userId),
+  } as TicketableItem;
+}
+
+function decodeUserId(token: string): string | null {
+  try {
+    return jwtDecode<TokenPayload>(token).sub ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export type TicketableType = "ticket" | "subscription";
 export type TicketableItem = Ticket | Subscription;
 
 @Component({ tag: "u-ticketable-list", shadow: false })
 export class TicketableList extends UnidyComponent() {
+  private currentUserId: string | null = null;
+  private transfersEnabled: boolean | undefined;
+
   private unsubscribeAuth?: () => void;
+  private hasLoaded = false;
 
   @State() items: TicketableItem[] = [];
   @State() loading = true;
@@ -61,6 +103,14 @@ export class TicketableList extends UnidyComponent() {
     error: string;
   }>;
 
+  /** Refetch when a revoke or return action inside this list succeeds — ownership changed, so the ticket list is stale. */
+  @Listen("uTicketTransferActionSuccess")
+  async handleTransferActionSuccess(event: CustomEvent<{ action: string }>) {
+    if (this.ticketableType === "ticket" && (event.detail.action === "revoke" || event.detail.action === "return")) {
+      await this.loadData();
+    }
+  }
+
   @Watch("page")
   @Watch("limit")
   @Watch("filter")
@@ -80,6 +130,17 @@ export class TicketableList extends UnidyComponent() {
     loadLocales(this.logger);
   }
 
+  connectedCallback() {
+    this.unsubscribeAuth = authOnChange("token", (newToken: string | null) => {
+      if (newToken && this.hasLoaded) {
+        this.loadData();
+      }
+    });
+    if (this.hasLoaded && this.target) {
+      this.renderToTarget();
+    }
+  }
+
   async componentDidLoad() {
     await waitForConfig();
 
@@ -88,11 +149,7 @@ export class TicketableList extends UnidyComponent() {
       await this.loadData();
     }
 
-    this.unsubscribeAuth = authOnChange("token", (newToken: string | null) => {
-      if (newToken) {
-        this.loadData();
-      }
-    });
+    this.hasLoaded = true;
   }
 
   disconnectedCallback() {
@@ -137,6 +194,7 @@ export class TicketableList extends UnidyComponent() {
     }
 
     try {
+      this.currentUserId = decodeUserId(idToken);
       const unidyClient = await getUnidyClient();
 
       // URLSearchParams with ';' swapped for '&' lets consumers write compact filter strings.
@@ -173,13 +231,21 @@ export class TicketableList extends UnidyComponent() {
       this.items = data.results;
       this.paginationMeta = data.meta;
 
+      const transfersEnabled = (data.meta as { transfers_enabled?: boolean }).transfers_enabled;
+      this.transfersEnabled = this.ticketableType === "ticket" ? transfersEnabled : undefined;
+      if (typeof this.transfersEnabled === "boolean") {
+        unidyClient.ticketTransfers.setEnabled(this.transfersEnabled);
+      }
+
       if (this.store) {
         this.store.state.paginationMeta = data.meta;
       }
 
       this.loading = false;
 
-      this.uTicketableListSuccess.emit({ ticketableType: this.ticketableType, items: this.items, paginationMeta: this.paginationMeta });
+      if (this.element.isConnected) {
+        this.uTicketableListSuccess.emit({ ticketableType: this.ticketableType, items: this.items, paginationMeta: this.paginationMeta });
+      }
     } catch (err) {
       this.logger.error("Unexpected error while loading data", err);
       this.error = translateListError("ticketable.errors.fetch_failed", "Failed to load data", "internal_error");
@@ -190,6 +256,7 @@ export class TicketableList extends UnidyComponent() {
 
   private buildRenderConfig() {
     const ticketableType = this.ticketableType;
+    const transfersEnabled = this.transfersEnabled;
     return {
       valueTag: "ticketable-value",
       conditionalTag: "ticketable-conditional",
@@ -201,9 +268,23 @@ export class TicketableList extends UnidyComponent() {
           if (item) {
             exportEl.setAttribute("data-ticketable-id", item.id);
             exportEl.setAttribute("data-ticketable-type", ticketableType);
-            exportEl.setAttribute("exportable", item.exportable_to_wallet ? "true" : "false");
+            const format = exportEl.getAttribute("format");
+            const transferredAway = ticketableType === "ticket" && isTransferredAway(item as Ticket);
+            const exportable = item.export_formats ? item.export_formats.includes(format) : !transferredAway && item.exportable_to_wallet;
+            exportEl.setAttribute("exportable", exportable ? "true" : "false");
           } else {
             exportEl.setAttribute("exportable", "false");
+          }
+        }
+        // Only tickets are transferable; forms in subscription templates stay unstamped.
+        if (ticketableType === "ticket") {
+          const transferEls = fragment.querySelectorAll("u-ticket-transfer-form, u-ticket-transfer-action");
+          // Skeletons and lists of a brand with transfers disabled render no transfer controls at all.
+          if (!item || transfersEnabled === false) {
+            for (const el of transferEls) el.remove();
+          } else {
+            // Stamp ticket-id for the send form and the revoke/return buttons inside ticket templates.
+            for (const el of transferEls) el.setAttribute("ticket-id", item.id);
           }
         }
       },
@@ -212,7 +293,9 @@ export class TicketableList extends UnidyComponent() {
 
   componentDidRender() {
     if (this.target) {
-      requestAnimationFrame(() => this.renderToTarget());
+      requestAnimationFrame(() => {
+        if (this.element.isConnected) this.renderToTarget();
+      });
     }
   }
 
@@ -232,7 +315,7 @@ export class TicketableList extends UnidyComponent() {
       template,
       loading: this.loading,
       error: this.error,
-      items: this.items,
+      items: this.items.map((item) => withTransferState(item, this.currentUserId, this.transfersEnabled)),
       skeletonCount: this.skeletonCount || this.limit,
       config: this.buildRenderConfig(),
     });
@@ -290,7 +373,7 @@ export class TicketableList extends UnidyComponent() {
       }
     } else {
       for (const item of this.items) {
-        container.appendChild(renderFragment(template, item, config));
+        container.appendChild(renderFragment(template, withTransferState(item, this.currentUserId, this.transfersEnabled), config));
       }
     }
 

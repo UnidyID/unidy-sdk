@@ -1,5 +1,9 @@
 {
   "auth": {
+    "brands": {
+      "continue_on": "Weiter auf {{brand}}",
+      "other_accounts": "Ihre weiteren Konten"
+    },
     "email": {
       "placeholder": "Geben Sie Ihre E-Mail-Adresse ein"
     },
@@ -72,6 +76,7 @@
     "authentication_failed": "Authentifizierung fehlgeschlagen",
     "bad_request": "Ungültige Anfrage",
     "cannot_finalize": "Registrierung kann nicht abgeschlossen werden. Bitte füllen Sie alle Pflichtfelder aus",
+    "cannot_finalize_missing_fields": "Die Registrierung kann nicht abgeschlossen werden, da diese Pflichtfelder fehlen: {{fields}}. Bitte kontaktieren Sie den Support.",
     "captcha_execution_failed": "Sicherheitsüberprüfung fehlgeschlagen. Bitte versuchen Sie es erneut",
     "captcha_score_too_low": "Sicherheitsüberprüfung fehlgeschlagen. Bitte versuchen Sie es erneut",
     "captcha_token_missing": "Bitte schließen Sie die Sicherheitsüberprüfung ab",
@@ -213,6 +218,7 @@
       "error_match_mismatch": "Die eingegebenen Informationen stimmen mit keinem Konto überein. Bitte überprüfen Sie Ihre Angaben und versuchen Sie es erneut.",
       "error_match_not_found": "Für die angegebenen Informationen wurde kein Konto gefunden. Bitte überprüfen Sie Ihre Angaben und versuchen Sie es erneut.",
       "error_no_match": "Kein passendes Konto gefunden. Sie können ohne Verknüpfung fortfahren.",
+      "error_rate_limited": "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
       "match_confirm_question": "Möchten Sie dieses bestehende Konto verknüpfen?",
       "match_found_description": "Wir haben ein Konto gefunden, das mit Ihren Daten verknüpft ist.",
       "match_found_title": "Konto gefunden!",
@@ -222,6 +228,40 @@
       "rejecting": "Wird fortgesetzt...",
       "skip_button": "Ohne Verknüpfung fortfahren",
       "skipping": "Wird fortgesetzt..."
+    }
+  },
+  "ticketTransfer": {
+    "actions": {
+      "accept": "Annehmen",
+      "cancel": "Übertragung stornieren",
+      "decline": "Ablehnen",
+      "return": "An Besitzer zurückgeben",
+      "revoke": "Übertragung widerrufen"
+    },
+    "errors": {
+      "feature_disabled": "Ticket-Übertragungen sind nicht verfügbar",
+      "fetch_failed": "Ticket-Übertragungen konnten nicht geladen werden",
+      "generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut",
+      "missing_ticket": "Kein Ticket für die Übertragung ausgewählt",
+      "not_found": "Übertragungsangebot nicht gefunden",
+      "not_ticket_owner": "Sie können nur eigene Tickets übertragen",
+      "not_transfer_sender": "Nur der Absender kann diese Übertragung stornieren",
+      "offer_email_failed": "Die Übertragungs-E-Mail konnte nicht gesendet werden. Bitte versuchen Sie es erneut",
+      "recipient_invite_failed": "Der Empfänger konnte nicht eingeladen werden. Bitte versuchen Sie es erneut",
+      "recipient_is_owner": "Sie können ein Ticket nicht an sich selbst übertragen",
+      "recipient_mismatch": "Dieses Übertragungsangebot ist an ein anderes Konto gerichtet",
+      "ticket_already_transferred": "Dieses Ticket wurde bereits übertragen",
+      "ticket_not_active": "Dieses Ticket ist nicht aktiv",
+      "ticket_not_transferred": "Dieses Ticket wurde nicht übertragen",
+      "transfer_already_pending": "Für dieses Ticket steht bereits eine Übertragung aus",
+      "transfer_expired": "Dieses Übertragungsangebot ist abgelaufen",
+      "transfer_not_pending": "Dieses Übertragungsangebot ist nicht mehr ausstehend"
+    },
+    "form": {
+      "email_label": "E-Mail-Adresse des Empfängers",
+      "email_placeholder": "E-Mail-Adresse des Empfängers eingeben",
+      "submit": "Ticket übertragen",
+      "success": "Übertragungsangebot an {{email}} gesendet"
     }
   }
 }

@@ -101,12 +101,18 @@ const SendResumeLinkPayloadSchema = z.object({
 });
 
 // Cannot finalize error schema
-const CannotFinalizeErrorSchema = z.object({
-  error: z.literal("cannot_finalize"),
+const CannotFinalizeRequirementsSchema = z.object({
   missing_fields: z.array(z.string()).optional(),
+  missing_field_details: z.array(z.object({ field: z.string(), label: z.string() })).optional(),
   email_missing: z.boolean().optional(),
   auth_method_missing: z.boolean().optional(),
 });
+const CannotFinalizeErrorSchema = z.union([
+  CannotFinalizeRequirementsSchema.extend({ error: z.literal("cannot_finalize") }),
+  z
+    .object({ error_identifier: z.literal("cannot_finalize"), meta: CannotFinalizeRequirementsSchema.optional() })
+    .transform(({ meta }) => ({ error: "cannot_finalize" as const, error_identifier: "cannot_finalize" as const, ...meta })),
+]);
 
 // Passkey creation options schema (WebAuthn PublicKeyCredentialCreationOptions from server)
 const PasskeyCreationOptionsSchema = z.object({
@@ -227,9 +233,11 @@ export type GetPasskeyCreationOptionsResult =
   | CommonErrors
   | ["registration_not_found", ErrorResponse]
   | ["registration_expired", ErrorResponse]
+  | [string, ErrorResponse]
   | [null, PasskeyCreationOptions];
 
 export type RegisterPasskeyResult =
+  | [string, ErrorResponse]
   | CommonErrors
   | ["registration_not_found", ErrorResponse]
   | ["registration_expired", ErrorResponse]
@@ -301,6 +309,7 @@ export type CheckInternalMatchResult =
   | ["registration_not_found", ErrorResponse]
   | ["registration_expired", ErrorResponse]
   | ["internal_matching_match_not_found", ErrorResponse]
+  | ["internal_matching_rate_limit_exceeded", ErrorResponse]
   | [null, InternalMatchResult];
 
 export type ConfirmInternalMatchResult =
@@ -632,7 +641,11 @@ export async function checkInternalMatch(
     if (!response.success) {
       const error_response = parseErrorResponse(response.data);
       return [
-        error_response.error_identifier as "registration_not_found" | "registration_expired" | "internal_matching_match_not_found",
+        error_response.error_identifier as
+          | "registration_not_found"
+          | "registration_expired"
+          | "internal_matching_match_not_found"
+          | "internal_matching_rate_limit_exceeded",
         error_response,
       ];
     }

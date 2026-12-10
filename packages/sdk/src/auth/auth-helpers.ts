@@ -18,14 +18,18 @@ import { Flash } from "../shared/store/flash-store";
 import { clearUrlParam } from "../shared/utils/url-utils";
 import type { InvalidPasswordResponse } from "./api";
 import type { TokenPayload } from "./auth";
-import { authenticateWithPasskey } from "./passkey-auth";
+import { PasskeyAuth, type PasskeyContinuationOptions, type PasskeyRegistrationContext, type PasskeySignInOptions } from "./passkey-auth";
+import { completeAuthSession } from "./session";
 
 export class AuthHelpers {
   private client: UnidyClient;
   private logger = createLogger("AuthHelpers");
+  private refreshTokenPromise: Promise<void> | null = null;
+  private passkeys: PasskeyAuth;
 
   constructor(client: UnidyClient) {
     this.client = client;
+    this.passkeys = new PasskeyAuth(client, (response) => this.handleAuthSuccess(response));
   }
 
   async createSignIn(email: string, password?: string, sendMagicCode?: boolean) {
@@ -33,8 +37,12 @@ export class AuthHelpers {
       throw new Error(t("errors.required_field", { field: "Email" }));
     }
 
+    const passkeyCancellation = this.cancelPasskeyAuthentication();
     authStore.setLoading(true);
+    await passkeyCancellation;
     authStore.clearErrors();
+    // Whatever this lookup returns, the previous one's brands no longer describe it
+    authStore.setBrands([]);
 
     // Execute captcha if enabled for login
     let captchaToken: string | undefined;
@@ -82,6 +90,7 @@ export class AuthHelpers {
     if (sendMagicCode) {
       authStore.setSignInId((response as CreateSignInResponse).sid);
       authStore.setLoginOptions((response as CreateSignInResponse).login_options);
+      authStore.setBrands((response as CreateSignInResponse).brands ?? []);
 
       if ((response as CreateSignInResponse).login_options?.magic_link === false) {
         authStore.setGlobalError("auth", "magic_link_not_enabled");
@@ -100,6 +109,7 @@ export class AuthHelpers {
     authStore.setEmail(email);
     authStore.setSignInId(signInResponse.sid);
     authStore.setLoginOptions(signInResponse.login_options);
+    authStore.setBrands(signInResponse.brands ?? []);
     authStore.setLoading(false);
   }
 
@@ -112,7 +122,9 @@ export class AuthHelpers {
       throw new Error(t("errors.required_field", { field: "Password" }));
     }
 
+    const passkeyCancellation = this.cancelPasskeyAuthentication();
     authStore.setLoading(true);
+    await passkeyCancellation;
     authStore.clearErrors();
 
     // Execute captcha if enabled for login
@@ -150,7 +162,9 @@ export class AuthHelpers {
       throw new Error(t("errors.magic_code_is_missing"));
     }
 
+    const passkeyCancellation = this.cancelPasskeyAuthentication();
     authStore.setLoading(true);
+    await passkeyCancellation;
     authStore.clearErrors();
 
     // Execute captcha if enabled for login
@@ -178,11 +192,35 @@ export class AuthHelpers {
     this.handleAuthSuccess(response as TokenResponse);
   }
 
-  authenticateWithPasskey() {
-    return authenticateWithPasskey(this.client, (response) => this.handleAuthSuccess(response));
+  /** Prefetch fresh discoverable options before a user gesture. Returns false if immediate UI is unavailable. */
+  prepareImmediatePasskey(): Promise<boolean> {
+    return this.passkeys.prepareImmediate();
+  }
+
+  /** Authenticate with standard UI (default), opt-in immediate UI, or background conditional autofill. */
+  authenticateWithPasskey(options: PasskeySignInOptions = {}) {
+    return this.passkeys.authenticate(options);
+  }
+
+  /** Continue a typed email with account-scoped passkey login, or create a new registration flow with passkey intent. */
+  continueWithPasskey(email: string, options?: PasskeyContinuationOptions) {
+    return this.passkeys.continueWithEmail(email, options, (error, response) =>
+      this.handleAuthError(error, response, authState.step === "verification" ? undefined : "email"),
+    );
+  }
+
+  /** @internal Coordinate registration WebAuthn with the browser auth singleton's existing ceremonies. */
+  coordinatePasskeyRegistration(run: (context: PasskeyRegistrationContext) => Promise<boolean>): Promise<boolean> {
+    return this.passkeys.register(run);
+  }
+
+  /** Cancel listening and invalidate pending results; await before another flow replaces the challenge cookie. */
+  cancelPasskeyAuthentication(): Promise<void> {
+    return this.passkeys.cancel();
   }
 
   async logout(globalLogout?: boolean, signInId?: string | null, backendSignedIn?: boolean) {
+    await this.cancelPasskeyAuthentication();
     const [error, _] = await this.client.auth.signOut({
       signInId: (signInId ?? authState.sid) as string,
       globalLogout: globalLogout ?? backendSignedIn ?? authState.backendSignedIn,
@@ -195,7 +233,20 @@ export class AuthHelpers {
     return [error, _] as const;
   }
 
-  async refreshToken() {
+  // Single-flight: refresh tokens rotate server-side, so concurrent refreshes with the same
+  // token produce one success and spurious permanent failures. All callers share one request.
+  refreshToken(): Promise<void> {
+    this.refreshTokenPromise ??= this.doRefreshToken().finally(() => {
+      this.refreshTokenPromise = null;
+    });
+    return this.refreshTokenPromise;
+  }
+
+  // Each stale retry is triggered by another tab/copy having successfully rotated the token,
+  // so 3 covers even a burst of tabs restoring at once without risking an open-ended loop.
+  private static readonly MAX_STALE_REFRESH_RETRIES = 3;
+
+  private async doRefreshToken(staleRetriesLeft = AuthHelpers.MAX_STALE_REFRESH_RETRIES): Promise<void> {
     if (!authState.sid && authState.token) {
       // Fallback: decode the stored token to recover the sid
       try {
@@ -215,15 +266,28 @@ export class AuthHelpers {
       return;
     }
 
+    const refreshTokenUsed = authState.refreshToken;
     const [error, response] = await this.client.auth.refreshToken({
       signInId: authState.sid,
-      refreshToken: authState.refreshToken,
+      refreshToken: refreshTokenUsed,
     });
 
     if (error) {
       // Only wipe local auth state for permanent backend rejections.
       const isPermanent = error === "invalid_refresh_token" || error === "refresh_token_revoked" || error === "sign_in_not_found";
       if (isPermanent) {
+        if (authStore.getPersistedRefreshToken() !== refreshTokenUsed) {
+          // Another SDK copy or tab already rotated the token while this request was in
+          // flight — adopt its session instead of destroying it with a stale failure.
+          this.logger.warn("Ignoring stale refresh failure; a newer refresh token exists");
+          const adoptedValidToken = authStore.syncPersistedTokens();
+          // A cross-tab rotation can't hand us its access token (sessionStorage is per-tab),
+          // so refresh again with the adopted refresh token.
+          if (!adoptedValidToken && staleRetriesLeft > 0 && authState.refreshToken) {
+            await this.doRefreshToken(staleRetriesLeft - 1);
+          }
+          return;
+        }
         authStore.reset();
       }
       authStore.setGlobalError("auth", error);
@@ -234,7 +298,7 @@ export class AuthHelpers {
   }
 
   extractSidFromUrl() {
-    const sid = clearUrlParam("sid");
+    const sid = this.clearRedirectSignInId();
     if (sid) {
       authStore.setSignInId(sid);
     }
@@ -286,7 +350,9 @@ export class AuthHelpers {
     }
 
     authStore.setMagicCodeStep("requested");
+    const passkeyCancellation = this.cancelPasskeyAuthentication();
     authStore.setLoading(true);
+    await passkeyCancellation;
     authStore.clearErrors();
 
     if (authState.step === "single-login") {
@@ -438,7 +504,9 @@ export class AuthHelpers {
       return;
     }
 
+    const passkeyCancellation = this.cancelPasskeyAuthentication();
     authStore.setLoading(true);
+    await passkeyCancellation;
     authStore.clearErrors();
 
     const [error, response] = await this.client.auth.resetPassword({
@@ -565,7 +633,9 @@ export class AuthHelpers {
       return;
     }
 
+    const passkeyCancellation = this.cancelPasskeyAuthentication();
     authStore.setLoading(true);
+    await passkeyCancellation;
     authStore.clearErrors();
 
     const [error, response] = await this.client.auth.acceptInvitation({
@@ -605,8 +675,10 @@ export class AuthHelpers {
   handleSocialAuthRedirect(): void {
     const url = new URL(window.location.href);
     const params = url.searchParams;
-    const error = params.get("error");
     const hasRedirectSid = params.has("sdk_login_sid") || params.has("sid");
+    const paramNames = Array.from(params.keys());
+    const payloadIsNewest = hasRedirectSid && paramNames.lastIndexOf("auth_payload") > paramNames.lastIndexOf("error");
+    const error = payloadIsNewest ? null : (params.getAll("error").pop() ?? null);
 
     // Not a social auth redirect (normal page load)
     if (!error && !hasRedirectSid) {
@@ -614,11 +686,13 @@ export class AuthHelpers {
     }
 
     // Handle successful social auth redirect with encoded auth_payload
-    if (!error && hasRedirectSid && params.has("auth_payload")) {
+    if (payloadIsNewest) {
       const signInId = this.clearRedirectSignInId();
       if (signInId) {
         authStore.setSignInId(signInId);
       }
+      clearUrlParam("error");
+      clearUrlParam("fields");
 
       const authPayload = clearUrlParam("auth_payload");
 
@@ -642,6 +716,8 @@ export class AuthHelpers {
 
       return;
     }
+
+    clearUrlParam("auth_payload");
 
     // Handle brand connection required
     if (error === "brand_connection_required") {
@@ -691,7 +767,9 @@ export class AuthHelpers {
       throw new Error(t("errors.no_sign_in_id"));
     }
 
+    const passkeyCancellation = this.cancelPasskeyAuthentication();
     authStore.setLoading(true);
+    await passkeyCancellation;
     authStore.clearErrors();
 
     const [error, response] = await this.client.auth.connectBrand({ signInId: authState.sid });
@@ -781,9 +859,6 @@ export class AuthHelpers {
   }
 
   private handleAuthSuccess(response: TokenResponse) {
-    authStore.setToken(response.jwt);
-    authStore.setRefreshToken(response.refresh_token);
-    authStore.setLoading(false);
-    authStore.getRootComponentRef()?.onAuth(response);
+    completeAuthSession(response);
   }
 }

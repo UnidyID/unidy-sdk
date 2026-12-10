@@ -1,9 +1,9 @@
-import * as Sentry from "@sentry/browser";
 import { Component, Event, type EventEmitter, Host, h, Listen, Method, Prop, State } from "@stencil/core";
 import { getUnidyClient } from "../../../api";
 import { Auth } from "../../../auth";
 import { onChange as authOnChange, authStore } from "../../../auth/store/auth-store";
 import { t } from "../../../i18n";
+import { captureException } from "../../../shared/sentry";
 import { Flash } from "../../../shared/store/flash-store";
 import { onChange as unidyOnChange } from "../../../shared/store/unidy-store";
 import { buildPayload, validateRequiredFields } from "../../profile-helpers";
@@ -63,8 +63,9 @@ export class Profile {
   @Prop() saveDelay?: number;
 
   private autoSaveManager: ProfileAutosave | null = null;
-  private dataChangeUnsubscribe: (() => void) | null = null;
+  private profileDataUnsubscribe: (() => void) | null = null;
   private activeFieldUnsubscribe: (() => void) | null = null;
+  private authTokenUnsubscribe: (() => void) | null = null;
   private initialLoadComplete = false;
   private previousActiveField: string | null = null;
 
@@ -140,7 +141,7 @@ export class Profile {
         profileState.data = JSON.parse(JSON.stringify(data)) as ProfileRaw;
       }
     } catch (error) {
-      Sentry.captureException("Failed to fetch profile data:", error);
+      captureException(error, { extra: { message: "Failed to fetch profile data" } });
       Flash.error.addMessage(t("errors.failed_to_load_profile"));
     } finally {
       this.fetchingProfileData = false;
@@ -210,35 +211,23 @@ export class Profile {
     }
   }
 
-  componentDidLoad() {
-    profileOnChange("configuration", (cfg) => {
-      profileState.data = cfg as ProfileRaw;
-    });
-
-    authOnChange("token", (newToken: string | null) => {
-      const token = newToken ?? "";
-
-      if (token) {
+  connectedCallback() {
+    this.authTokenUnsubscribe = authOnChange("token", (newToken: string | null) => {
+      if (newToken) {
         this.fetchProfileData();
       }
     });
 
-    // Set up data change listener - always emit event, optionally debounced autosave
-    this.dataChangeUnsubscribe = profileOnChange("data", (data) => {
+    this.profileDataUnsubscribe = profileOnChange("data", (data) => {
       if (this.initialLoadComplete) {
         this.uProfileChange.emit({ data: data as ProfileRaw });
 
-        // Only use debounced autosave if delay is explicitly set
         if (this.enableAutosave && this.saveDelay) {
           this.getAutosaveManager().debouncedSave();
         }
       }
     });
 
-    // Set flag after listener to ensure no data change events are missed
-    this.initialLoadComplete = true;
-
-    // Save on blur: when activeField goes from a field to null, trigger save
     this.activeFieldUnsubscribe = profileOnChange("activeField", (field) => {
       if (this.enableAutosave && !this.saveDelay && this.previousActiveField && field === null) {
         this.getAutosaveManager().submitField(this.previousActiveField);
@@ -247,10 +236,19 @@ export class Profile {
     });
   }
 
+  componentDidLoad() {
+    profileOnChange("configuration", (cfg) => {
+      profileState.data = cfg as ProfileRaw;
+    });
+
+    this.initialLoadComplete = true;
+  }
+
   disconnectedCallback() {
     this.autoSaveManager?.destroy();
-    this.dataChangeUnsubscribe?.();
+    this.profileDataUnsubscribe?.();
     this.activeFieldUnsubscribe?.();
+    this.authTokenUnsubscribe?.();
     profileState.activeField = null;
   }
 

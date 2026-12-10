@@ -4,13 +4,13 @@ on:
   push:
     branches:
       - master
-      - '*-stable'
+      - "*-stable"
   workflow_dispatch:
     inputs:
       release_type:
-        description: 'Release type'
+        description: "Release type"
         required: true
-        default: 'stable'
+        default: "stable"
         type: choice
         options:
           - stable
@@ -104,11 +104,15 @@ jobs:
       - name: Setup Node.js for npm publish
         uses: actions/setup-node@v6
         with:
-          node-version: '24'
+          node-version: "24"
 
       - name: Publish to NPM
         run: |
           cd packages/sdk-react
+          if jq -e '[.dependencies, .peerDependencies, .optionalDependencies] | map(select(. != null) | to_entries[].value) | any(startswith("workspace:"))' package.json > /dev/null; then
+            echo "package.json contains workspace: ranges, refusing to publish"
+            exit 1
+          fi
           npm publish --provenance --tag ${{ github.event.inputs.release_type }}
 
       - name: Create Git tag
@@ -153,11 +157,15 @@ jobs:
       - name: Setup Node.js for npm publish
         uses: actions/setup-node@v6
         with:
-          node-version: '24'
+          node-version: "24"
 
       - name: Publish to NPM
         run: |
           cd packages/sdk-react
+          if jq -e '[.dependencies, .peerDependencies, .optionalDependencies] | map(select(. != null) | to_entries[].value) | any(startswith("workspace:"))' package.json > /dev/null; then
+            echo "package.json contains workspace: ranges, refusing to publish"
+            exit 1
+          fi
           npm publish --provenance --tag ${{ steps.npm-tag.outputs.tag }}
 
   # Fallback: publish if a GitHub release exists but npm publish was missed
@@ -213,10 +221,14 @@ jobs:
         if: steps.check.outputs.needs_publish == 'true'
         uses: actions/setup-node@v6
         with:
-          node-version: '24'
+          node-version: "24"
 
       - name: Publish to NPM
         if: steps.check.outputs.needs_publish == 'true'
         run: |
           cd packages/sdk-react
+          if jq -e '[.dependencies, .peerDependencies, .optionalDependencies] | map(select(. != null) | to_entries[].value) | any(startswith("workspace:"))' package.json > /dev/null; then
+            echo "package.json contains workspace: ranges, refusing to publish"
+            exit 1
+          fi
           npm publish --provenance --tag ${{ steps.npm-tag.outputs.tag }}

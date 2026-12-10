@@ -2,7 +2,7 @@ import * as z from "zod";
 import { PaginationMetaSchema } from "../../api/shared";
 
 // Export format and link response schemas
-export const ExportFormat = z.enum(["pdf", "pkpass"]);
+export const ExportFormat = z.enum(["pdf", "pkpass", "google_wallet"]);
 export type ExportFormat = z.infer<typeof ExportFormat>;
 
 export const ExportLinkResponseSchema = z.object({
@@ -38,6 +38,8 @@ export const TicketableSchema = z.object({
   title: z.string(),
   reference: z.string(),
   exportable_to_wallet: z.boolean(),
+  // Absent on backends that do not send it yet.
+  export_formats: z.array(z.string()).optional(),
   state: z.string(),
   created_at: dateTransformer, // ISO8601(3) -> Date
   updated_at: dateTransformer, // ISO8601(3) -> Date
@@ -59,11 +61,15 @@ export const TicketSchema = TicketableSchema.extend({
   ends_at: nullableDateTransformer, // ISO8601(3) -> Date | null
   price: z.number().nullable(), // decimal(8, 2) -> float
   ticket_category_id: z.uuid(),
+  // Non-null when the ticket has been transferred to another user (holder_id ≠ user_id).
+  // wallet_export / metadata are null and exportable_to_wallet is false in that state.
+  holder_id: z.uuid().nullable().optional(),
 });
 
 // Tickets list response schema
 export const TicketsListResponseSchema = z.object({
-  meta: PaginationMetaSchema,
+  // `transfers_enabled` reflects the brand's ticket transfer setting; absent on backends that do not send it yet.
+  meta: PaginationMetaSchema.extend({ transfers_enabled: z.boolean().optional() }),
   results: z.array(TicketSchema),
 });
 
@@ -84,11 +90,35 @@ export const SubscriptionsListResponseSchema = z.object({
   results: z.array(SubscriptionSchema),
 });
 
+// Ticket transfer schemas based on Sdk::TicketTransferSerializer
+export const TicketTransferStatusSchema = z.enum(["pending", "accepted", "canceled", "declined", "expired"]);
+
+export const TicketTransferSchema = z.object({
+  token: z.string(),
+  status: TicketTransferStatusSchema,
+  recipient_email: z.string(),
+  sender_email: z.string(),
+  expires_at: dateTransformer, // ISO8601(3) -> Date
+  created_at: dateTransformer, // ISO8601(3) -> Date
+  ticket: TicketSchema,
+});
+
+// Ticket transfers list response schema. Not paginated — the API returns the
+// user's pending, unexpired offers split into incoming and outgoing.
+export const TicketTransfersListResponseSchema = z.object({
+  incoming: z.array(TicketTransferSchema),
+  outgoing: z.array(TicketTransferSchema),
+});
+
 // Export types
 export type Ticket = z.infer<typeof TicketSchema>;
 export type TicketsListResponse = z.infer<typeof TicketsListResponseSchema>;
 
 export type Subscription = z.infer<typeof SubscriptionSchema>;
 export type SubscriptionsListResponse = z.infer<typeof SubscriptionsListResponseSchema>;
+
+export type TicketTransfer = z.infer<typeof TicketTransferSchema>;
+export type TicketTransferStatus = z.infer<typeof TicketTransferStatusSchema>;
+export type TicketTransfersListResponse = z.infer<typeof TicketTransfersListResponseSchema>;
 
 export type TicketableListParams = z.infer<typeof TicketableListParamsSchema>;
