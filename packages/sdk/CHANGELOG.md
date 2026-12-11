@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.15.0](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-v1.14.0...@unidy.io/sdk-v1.15.0) (2026-12-11)
+
+
+### Features
+
+* add brand connections API client ([#323](https://github.com/UnidyID/unidy-sdk/issues/323)) ([9bdc44b](https://github.com/UnidyID/unidy-sdk/commit/9bdc44b80daf5e98ee29b07e2596641bd304a499))
+* auto-login user after successful password reset ([#288](https://github.com/UnidyID/unidy-sdk/issues/288)) ([140c64b](https://github.com/UnidyID/unidy-sdk/commit/140c64b266d6438c38db26e04ff7745140538b31))
+
 ## [1.14.0](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-v1.13.0...@unidy.io/sdk-v1.14.0) (2026-12-09)
 
 
