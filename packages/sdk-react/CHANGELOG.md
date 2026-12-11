@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-react-v0.9.0...@unidy.io/sdk-react-v0.10.0) (2026-12-11)
+
+
+### Features
+
+* add brand connections API client ([#323](https://github.com/UnidyID/unidy-sdk/issues/323)) ([9bdc44b](https://github.com/UnidyID/unidy-sdk/commit/9bdc44b80daf5e98ee29b07e2596641bd304a499))
+
 ## [0.9.0](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-react-v0.8.0...@unidy.io/sdk-react-v0.9.0) (2026-12-09)
 
 
