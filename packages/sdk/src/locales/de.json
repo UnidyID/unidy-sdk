@@ -30,6 +30,7 @@
       "button_text_resend": "Mail zum Zurücksetzen des Passworts erneut senden",
       "button_text_reset": "Passwort zurücksetzen",
       "button_text_set": "Passwort speichern",
+      "reset_success_message": "Passwort erfolgreich zurückgesetzt",
       "success_message": "E-Mail zum Zurücksetzen des Passworts gesendet. Bitte überprüfen Sie Ihren Posteingang"
     },
     "resendConfirmation": {

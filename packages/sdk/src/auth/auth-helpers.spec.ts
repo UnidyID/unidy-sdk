@@ -1,4 +1,5 @@
 import type { UnidyClient } from "../api";
+import { Flash, flashState } from "../shared/store/flash-store";
 import { Auth } from "./auth";
 import { AuthHelpers } from "./auth-helpers";
 import { authState, authStore } from "./store/auth-store";
@@ -241,5 +242,70 @@ describe("AuthHelpers.extractSidFromUrl", () => {
 
     expect(authState.sid).toBeNull();
     expect(replaceState).not.toHaveBeenCalled();
+  });
+});
+
+describe("AuthHelpers.resetPassword", () => {
+  const makeResetClient = (resetPasswordMock: jest.Mock) => ({ auth: { resetPassword: resetPasswordMock } }) as unknown as UnidyClient;
+
+  beforeEach(() => {
+    authStore.reset();
+    Flash.clear();
+    authStore.setSignInId("sid-1");
+    authStore.setStep("reset-password");
+    authStore.setResetToken("reset-token");
+    authStore.updateResetPassword({ newPassword: "NewPassword1!", passwordConfirmation: "NewPassword1!" });
+  });
+
+  it("continues on the missing-fields step when auto-login needs required fields", async () => {
+    const resetPasswordMock = jest
+      .fn()
+      .mockResolvedValue([
+        "missing_required_fields",
+        { error_identifier: "missing_required_fields", fields: { first_name: null }, sid: "sid-1" },
+      ]);
+    const helpers = new AuthHelpers(makeResetClient(resetPasswordMock));
+
+    await helpers.resetPassword(true);
+
+    expect(authState.step).toBe("missing-fields");
+    expect(authState.resetPassword.token).toBeNull();
+    expect(authState.errors.resetPassword).toBeFalsy();
+    expect(authState.loading).toBe(false);
+  });
+
+  it("finishes like a reset without auto-login when the sign-in has expired", async () => {
+    const resetPasswordMock = jest.fn().mockResolvedValue(["sign_in_expired", { error_identifier: "sign_in_expired" }]);
+    const helpers = new AuthHelpers(makeResetClient(resetPasswordMock));
+
+    await helpers.resetPassword(true);
+
+    expect(authState.step).toBe("email");
+    expect(authState.resetPassword.token).toBeNull();
+    expect(authState.errors.resetPassword).toBeFalsy();
+    expect(authState.authenticated).toBe(false);
+    expect(flashState.messages.some((message) => message.variant === "success")).toBe(true);
+  });
+
+  it("stays on the reset step when the password was not saved", async () => {
+    const resetPasswordMock = jest.fn().mockResolvedValue(["invalid_reset_token", { error_identifier: "invalid_reset_token" }]);
+    const helpers = new AuthHelpers(makeResetClient(resetPasswordMock));
+
+    await helpers.resetPassword(true);
+
+    expect(authState.step).toBe("reset-password");
+    expect(authState.resetPassword.token).toBe("reset-token");
+    expect(authState.errors.resetPassword).toBe("invalid_reset_token");
+  });
+
+  it("returns to the single-login step on a single-step sign-in", async () => {
+    authStore.setInitialStep("single-login");
+    const resetPasswordMock = jest.fn().mockResolvedValue([null, null]);
+    const helpers = new AuthHelpers(makeResetClient(resetPasswordMock));
+
+    await helpers.resetPassword();
+
+    expect(authState.step).toBe("single-login");
+    expect(flashState.messages.some((message) => message.variant === "success")).toBe(true);
   });
 });

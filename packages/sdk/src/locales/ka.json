@@ -31,6 +31,7 @@
       "button_text_reset": "პაროლის აღდგენა",
       "button_text_save": "ახალი პაროლის შენახვა",
       "button_text_set": "პაროლის დაყენება",
+      "reset_success_message": "პაროლი წარმატებით აღდგა",
       "success_message": "პაროლის აღდგენის ელ-ფოსტა გაიგზავნა. გთხოვთ შეამოწმოთ თქვენი შემომავალი"
     },
     "resendConfirmation": {

@@ -34,6 +34,7 @@
       "button_text_reset": "Reset password",
       "button_text_set": "Set password",
       "button_text_save": "Save New Password",
+      "reset_success_message": "Password reset successfully",
       "success_message": "Password reset email sent. Please check your inbox"
     },
     "resendConfirmation": {

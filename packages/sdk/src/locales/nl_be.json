@@ -30,6 +30,7 @@
       "button_text_resend": "E-mail voor wachtwoordherstel opnieuw verzenden",
       "button_text_reset": "Wachtwoord opnieuw instellen",
       "button_text_set": "Wachtwoord opslaan",
+      "reset_success_message": "Wachtwoord succesvol opnieuw ingesteld",
       "success_message": "E-mail voor wachtwoordherstel verzonden. Controleer uw inbox"
     },
     "resendConfirmation": {

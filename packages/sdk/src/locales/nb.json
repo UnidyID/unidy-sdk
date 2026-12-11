@@ -31,6 +31,7 @@
       "button_text_reset": "Tilbakestill passord",
       "button_text_save": "Lagre nytt passord",
       "button_text_set": "Angi passord",
+      "reset_success_message": "Passordet er tilbakestilt",
       "success_message": "E-post for tilbakestilling av passord er sendt. Sjekk innboksen din"
     },
     "resendConfirmation": {
