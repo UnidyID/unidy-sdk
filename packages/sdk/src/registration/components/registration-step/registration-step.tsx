@@ -97,6 +97,14 @@ export class RegistrationStep extends UnidyComponent() {
       return;
     }
 
+    // Fields the user never touched have no error yet: check this step's required fields (not the mounted-but-hidden ones of other steps)
+    const fieldResults = await Promise.all(
+      Array.from(this.element.querySelectorAll("u-raw-field")).map((field) => field.validateRequired()),
+    );
+    if (fieldResults.includes(false)) {
+      return;
+    }
+
     // Abort if client-side validation errors exist (e.g. password confirmation mismatch, pattern errors)
     const hasErrors = Object.values(registrationState.errors).some((err) => err != null);
     if (hasErrors) {
