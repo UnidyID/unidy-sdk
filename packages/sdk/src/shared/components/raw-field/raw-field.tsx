@@ -1,4 +1,4 @@
-import { Component, Event, type EventEmitter, h, Prop, State } from "@stencil/core";
+import { Component, Event, type EventEmitter, h, Method, Prop, State } from "@stencil/core";
 import { newsletterStore } from "../../../newsletter/store/newsletter-store";
 import { type ProfileNode, type ProfileRaw, state as profileState } from "../../../profile/store/profile-store";
 import { onChange as onRegistrationChange, registrationState, registrationStore } from "../../../registration/store/registration-store";
@@ -301,13 +301,28 @@ export class RawField extends UnidyComponent() {
     }
   }
 
+  private isEmptyValue(value: FieldValue | undefined): boolean {
+    return value === undefined || value === null || value === "";
+  }
+
+  /**
+   * Checks the `required` rule against the field's current value (including a value that was never typed, e.g. an untouched field),
+   * shows `field_required` on an empty field and resolves to whether the field passed. Other rules (`pattern`, `validationFunc`) are
+   * not run here, so an untouched optional field is never flagged.
+   */
+  @Method()
+  async validateRequired(): Promise<boolean> {
+    if (!this.required || this.disabled || !this.isEmptyValue(this.readStore(this.field))) {
+      return true;
+    }
+
+    this.setErrors({ ...this.getErrors(), [this.field]: "field_required" });
+    return false;
+  }
+
   private validateValue(value: FieldValue): { valid: boolean; message: string } {
-    // TODO: We should validate this when the component is loading.
-    if (this.required) {
-      const empty = value === undefined || value === null || value === "";
-      if (empty) {
-        return { valid: false, message: "field_required" };
-      }
+    if (this.required && this.isEmptyValue(value)) {
+      return { valid: false, message: "field_required" };
     }
 
     if (this.pattern && typeof value === "string") {

@@ -786,6 +786,10 @@ export namespace Components {
          */
         "type": string;
         /**
+          * Checks the `required` rule against the field's current value (including a value that was never typed, e.g. an untouched field), shows `field_required` on an empty field and resolves to whether the field passed. Other rules (`pattern`, `validationFunc`) are not run here, so an untouched optional field is never flagged.
+         */
+        "validateRequired": () => Promise<boolean>;
+        /**
           * Custom validation function. Returns { valid: boolean, message?: string }. Not called for consent checkboxes.
          */
         "validationFunc"?: (value: string | string[]) => { valid: boolean; message?: string };
