@@ -134,4 +134,27 @@ describe("u-registration-step submit with select and checkbox group fields", () 
 
     expect(registrationState.errors.interests).toBeUndefined();
   });
+
+  it("keeps several selected options of a checkbox group, whose values are longer than one character", async () => {
+    const page = await renderChoices();
+    await setInterestOptions(page);
+    const checkbox = (index: number) =>
+      page.body.querySelectorAll('u-raw-field[field="interests"] input[type="checkbox"]')[index] as HTMLInputElement;
+    const toggle = async (index: number, checked: boolean) => {
+      checkbox(index).checked = checked;
+      checkbox(index).dispatchEvent(new Event("change", { bubbles: true }));
+      await page.waitForChanges();
+    };
+
+    await toggle(0, true);
+    await toggle(1, true);
+
+    expect(registrationState.profileData.interests).toBe("news,events");
+    expect([checkbox(0).checked, checkbox(1).checked]).toEqual([true, true]);
+
+    await toggle(0, false);
+
+    expect(registrationState.profileData.interests).toBe("events");
+    expect([checkbox(0).checked, checkbox(1).checked]).toEqual([false, true]);
+  });
 });

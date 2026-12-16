@@ -301,6 +301,19 @@ export class RawField extends UnidyComponent() {
     }
   }
 
+  /** The selected values of a checkbox field. A registration stores them as one comma-separated string, a profile as an array. */
+  private readMultiValues(): string[] {
+    const value = this.readStore(this.field);
+    if (Array.isArray(value)) return value;
+    return typeof value === "string" && value !== "" ? value.split(",") : [];
+  }
+
+  private clearFieldError() {
+    if (!this.getErrors()[this.field]) return;
+    const { [this.field]: _cleared, ...remainingErrors } = this.getErrors();
+    this.setErrors(remainingErrors);
+  }
+
   private isEmptyValue(value: FieldValue | undefined): boolean {
     return value === undefined || value === null || value === "";
   }
@@ -401,7 +414,7 @@ export class RawField extends UnidyComponent() {
   }
 
   private onMultiToggle = (optValue: string, checked: boolean) => {
-    const currentValues = (this.readStore(this.field) as string[]) ?? [];
+    const currentValues = this.readMultiValues();
     let updatedValues: string[];
     if (checked) {
       updatedValues = currentValues.includes(optValue) ? currentValues : [...currentValues, optValue];
@@ -413,9 +426,8 @@ export class RawField extends UnidyComponent() {
     // TODO: validate multiselect if needed
     this.writeStore(this.field, updatedValues);
 
-    if (updatedValues.length > 0 && this.getErrors()[this.field]) {
-      const { [this.field]: _cleared, ...remainingErrors } = this.getErrors();
-      this.setErrors(remainingErrors);
+    if (updatedValues.length > 0) {
+      this.clearFieldError();
     }
   };
 
@@ -640,7 +652,7 @@ export class RawField extends UnidyComponent() {
 
     if (this.type === "checkbox") {
       if (Array.isArray(this.multiSelectOptions) && this.multiSelectOptions.length) {
-        const selected = (this.readStore(this.field) as string[]) ?? [];
+        const selected = this.readMultiValues();
         return (
           <MultiSelect
             value={selected}
@@ -656,8 +668,7 @@ export class RawField extends UnidyComponent() {
       }
 
       if (this.value) {
-        const currentValue = (this.readStore(this.field) as string[]) ?? [];
-        const isChecked = currentValue?.includes(this.value as string);
+        const isChecked = this.readMultiValues().includes(this.value as string);
         return (
           <MultiSelect
             id={`${this.field}-${this.value}`}
@@ -669,9 +680,12 @@ export class RawField extends UnidyComponent() {
             componentClassName={this.componentClassName}
             type="checkbox"
             onToggle={(val, checked) => {
-              const current = this.readStore(this.field) as string[];
+              const current = this.readMultiValues();
               const updated = checked ? [...current, val] : current.filter((v) => v !== val);
               this.writeStore(this.field, updated);
+              if (updated.length > 0) {
+                this.clearFieldError();
+              }
             }}
             aria-describedby={this.ariaDescribedBy}
           />
