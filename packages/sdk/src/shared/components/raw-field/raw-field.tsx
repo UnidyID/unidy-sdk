@@ -590,9 +590,20 @@ export class RawField extends UnidyComponent() {
     }
   }
 
+  /** When several fields of a step fail at once, only the first one in document order takes focus, whichever renders first. */
+  private hasEarlierFieldWithError(): boolean {
+    const errors = this.getErrors();
+    const scope: ParentNode = this.element.closest("u-registration-step") ?? document;
+    for (const other of Array.from(scope.querySelectorAll("u-raw-field"))) {
+      if (other === this.element) return false;
+      if (other.field && errors[other.field]) return true;
+    }
+    return false;
+  }
+
   componentDidRender() {
     const error = this.getErrors()?.[this.field];
-    if (error && error !== this.lastFocusedError) {
+    if (error && error !== this.lastFocusedError && !this.hasEarlierFieldWithError()) {
       const input = this.element.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${CSS.escape(this.field)}`);
       const activeEl = document.activeElement;
       const activeTag = activeEl?.tagName.toLowerCase() ?? "";
