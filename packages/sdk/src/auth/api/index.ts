@@ -154,7 +154,7 @@ export class AuthService extends BaseService {
   }
 
   async signOut(args: signIn.SignOutArgs): Promise<signIn.SignOutResult> {
-    const idToken = await this.getIdToken();
+    const idToken = args.idToken ?? (await this.getIdToken());
     const headers = this.buildAuthHeaders({ "X-ID-Token": idToken ?? undefined });
     return signIn.signOut(this.client, args, this.respond, headers);
   }
