@@ -1,4 +1,4 @@
-import { Component, Event, type EventEmitter, h, Prop, State } from "@stencil/core";
+import { Component, Event, type EventEmitter, h, Method, Prop, State } from "@stencil/core";
 import { newsletterStore } from "../../../newsletter/store/newsletter-store";
 import { type ProfileNode, type ProfileRaw, state as profileState } from "../../../profile/store/profile-store";
 import { onChange as onRegistrationChange, registrationState, registrationStore } from "../../../registration/store/registration-store";
@@ -280,13 +280,62 @@ export class RawField extends UnidyComponent() {
     }
   }
 
+  /** The selected values of a checkbox field. A registration stores them as one comma-separated string, a profile as an array. */
+  private readMultiValues(): string[] {
+    const value = this.readStore(this.field);
+    if (Array.isArray(value)) return value;
+    return typeof value === "string" && value !== "" ? value.split(",") : [];
+  }
+
+  private clearFieldError() {
+    if (!this.getErrors()[this.field]) return;
+    const { [this.field]: _cleared, ...remainingErrors } = this.getErrors();
+    this.setErrors(remainingErrors);
+  }
+
+  private isEmptyValue(value: string | string[] | undefined): boolean {
+    return value === undefined || value === null || value === "";
+  }
+
+  /**
+   * Checks the `required` rule against the field's current value (including a value that was never typed, e.g. an untouched field),
+   * shows `field_required` on an empty field and resolves to whether the field passed. Other rules (`pattern`, `validationFunc`) are
+   * not run here, so an untouched optional field is never flagged, and an error the field already shows is kept.
+   */
+  @Method()
+  async validateRequired(): Promise<boolean> {
+    if (!this.required || this.disabled) {
+      return true;
+    }
+
+    if (this.getErrors()[this.field]) {
+      return false;
+    }
+
+    if (!this.isEmptyValue(this.readStore(this.field))) {
+      return true;
+    }
+
+    const displayedDefault = this.displayedSelectDefault();
+    if (displayedDefault !== undefined) {
+      this.writeStore(this.field, displayedDefault);
+      this.selected = displayedDefault;
+      return true;
+    }
+
+    this.setErrors({ ...this.getErrors(), [this.field]: "field_required" });
+    return false;
+  }
+
+  /** A `select` without an empty option shows its first option even though nothing was stored: that is the value the user sees and submits. */
+  private displayedSelectDefault(): string | undefined {
+    if (this.type !== "select" || this.emptyOption) return undefined;
+    return this.getNormalizedOptions().find((option) => option.value !== "--")?.value;
+  }
+
   private validateValue(value: string | string[]): { valid: boolean; message: string } {
-    // TODO: We should validate this when the component is loading.
-    if (this.required) {
-      const empty = value === undefined || value === null || value === "";
-      if (empty) {
-        return { valid: false, message: "field_required" };
-      }
+    if (this.required && this.isEmptyValue(value)) {
+      return { valid: false, message: "field_required" };
     }
 
     if (this.pattern && typeof value === "string") {
@@ -343,7 +392,7 @@ export class RawField extends UnidyComponent() {
   }
 
   private onMultiToggle = (optValue: string, checked: boolean) => {
-    const currentValues = (this.readStore(this.field) as string[]) ?? [];
+    const currentValues = this.readMultiValues();
     let updatedValues: string[];
     if (checked) {
       updatedValues = currentValues.includes(optValue) ? currentValues : [...currentValues, optValue];
@@ -354,6 +403,10 @@ export class RawField extends UnidyComponent() {
     this.selected = updatedValues;
     // TODO: validate multiselect if needed
     this.writeStore(this.field, updatedValues);
+
+    if (updatedValues.length > 0) {
+      this.clearFieldError();
+    }
   };
 
   private onFocusField = () => {
@@ -478,9 +531,20 @@ export class RawField extends UnidyComponent() {
     }
   }
 
+  /** When several fields of a step fail at once, only the first one in document order takes focus, whichever renders first. */
+  private hasEarlierFieldWithError(): boolean {
+    const errors = this.getErrors();
+    const scope: ParentNode = this.element.closest("u-registration-step") ?? document;
+    for (const other of Array.from(scope.querySelectorAll("u-raw-field"))) {
+      if (other === this.element) return false;
+      if (other.field && errors[other.field]) return true;
+    }
+    return false;
+  }
+
   componentDidRender() {
     const error = this.getErrors()?.[this.field];
-    if (error && error !== this.lastFocusedError) {
+    if (error && error !== this.lastFocusedError && !this.hasEarlierFieldWithError()) {
       const input = this.element.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${CSS.escape(this.field)}`);
       const activeEl = document.activeElement;
       const activeTag = activeEl?.tagName.toLowerCase() ?? "";
@@ -540,7 +604,7 @@ export class RawField extends UnidyComponent() {
 
     if (this.type === "checkbox") {
       if (Array.isArray(this.multiSelectOptions) && this.multiSelectOptions.length) {
-        const selected = (this.readStore(this.field) as string[]) ?? [];
+        const selected = this.readMultiValues();
         return (
           <MultiSelect
             value={selected}
@@ -556,8 +620,7 @@ export class RawField extends UnidyComponent() {
       }
 
       if (this.value) {
-        const currentValue = (this.readStore(this.field) as string[]) ?? [];
-        const isChecked = currentValue?.includes(this.value as string);
+        const isChecked = this.readMultiValues().includes(this.value as string);
         return (
           <MultiSelect
             id={`${this.field}-${this.value}`}
@@ -569,9 +632,12 @@ export class RawField extends UnidyComponent() {
             componentClassName={this.componentClassName}
             type="checkbox"
             onToggle={(val, checked) => {
-              const current = this.readStore(this.field) as string[];
+              const current = this.readMultiValues();
               const updated = checked ? [...current, val] : current.filter((v) => v !== val);
               this.writeStore(this.field, updated);
+              if (updated.length > 0) {
+                this.clearFieldError();
+              }
             }}
             aria-describedby={this.ariaDescribedBy}
           />

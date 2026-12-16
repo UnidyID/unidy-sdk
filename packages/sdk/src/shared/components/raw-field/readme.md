@@ -40,6 +40,21 @@
 | `uFieldSubmit` | Emitted when the user presses Enter (or Cmd/Ctrl+Enter in textareas) to submit the field value. | `CustomEvent<{ field: string; }>` |
 
 
+## Methods
+
+### `validateRequired() => Promise<boolean>`
+
+Checks the `required` rule against the field's current value (including a value that was never typed, e.g. an untouched field),
+shows `field_required` on an empty field and resolves to whether the field passed. Other rules (`pattern`, `validationFunc`) are
+not run here, so an untouched optional field is never flagged, and an error the field already shows is kept.
+
+#### Returns
+
+Type: `Promise<boolean>`
+
+
+
+
 ## Dependencies
 
 ### Used by

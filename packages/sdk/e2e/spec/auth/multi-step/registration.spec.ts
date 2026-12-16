@@ -177,6 +177,33 @@ test.describe("Registration - full flow", () => {
     await expect(page.getByRole("textbox", { name: "First Name" })).toBeVisible();
   });
 
+  test("should keep the profile step and show field_required for a required field that was never touched", async ({ page }) => {
+    const email = randomEmail();
+
+    await startRegistrationFlow(page, email);
+    await submitEmailAndVerify(page, email);
+
+    await clickContinue(page);
+
+    await expect(page.getByText("This field is required")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "First Name" })).toBeVisible();
+    await expect(page.getByText("Create a password")).toBeHidden();
+  });
+
+  test("should keep the profile step when Enter is pressed in another field while a required field was never touched", async ({ page }) => {
+    const email = randomEmail();
+
+    await startRegistrationFlow(page, email);
+    await submitEmailAndVerify(page, email);
+
+    const lastName = page.getByRole("textbox", { name: "Last Name" });
+    await lastName.fill("Doe");
+    await lastName.press("Enter");
+
+    await expect(page.getByText("This field is required")).toBeVisible();
+    await expect(page.getByText("Create a password")).toBeHidden();
+  });
+
   test("should show client-side password validation error", async ({ page }) => {
     const email = randomEmail();
 
