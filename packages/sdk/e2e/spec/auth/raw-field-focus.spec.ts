@@ -72,4 +72,14 @@ test.describe("u-raw-field focus behaviour", () => {
 
     await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 5000 }).toBe("password_confirmation");
   });
+
+  test("focuses the first field when several required fields fail at once", async ({ page }) => {
+    const email = randomEmail();
+    await navigateToPasswordStep(page, email);
+
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+
+    await expect(page.getByText("This field is required")).toHaveCount(2);
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 5000 }).toBe("password");
+  });
 });
