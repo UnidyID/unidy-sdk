@@ -308,16 +308,37 @@ export class RawField extends UnidyComponent() {
   /**
    * Checks the `required` rule against the field's current value (including a value that was never typed, e.g. an untouched field),
    * shows `field_required` on an empty field and resolves to whether the field passed. Other rules (`pattern`, `validationFunc`) are
-   * not run here, so an untouched optional field is never flagged.
+   * not run here, so an untouched optional field is never flagged, and an error the field already shows is kept.
    */
   @Method()
   async validateRequired(): Promise<boolean> {
-    if (!this.required || this.disabled || !this.isEmptyValue(this.readStore(this.field))) {
+    if (!this.required || this.disabled) {
+      return true;
+    }
+
+    if (this.getErrors()[this.field]) {
+      return false;
+    }
+
+    if (!this.isEmptyValue(this.readStore(this.field))) {
+      return true;
+    }
+
+    const displayedDefault = this.displayedSelectDefault();
+    if (displayedDefault !== undefined) {
+      this.writeStore(this.field, displayedDefault);
+      this.selected = displayedDefault;
       return true;
     }
 
     this.setErrors({ ...this.getErrors(), [this.field]: "field_required" });
     return false;
+  }
+
+  /** A `select` without an empty option shows its first option even though nothing was stored: that is the value the user sees and submits. */
+  private displayedSelectDefault(): string | undefined {
+    if (this.type !== "select" || this.emptyOption) return undefined;
+    return this.getNormalizedOptions().find((option) => option.value !== "--")?.value;
   }
 
   private validateValue(value: FieldValue): { valid: boolean; message: string } {
@@ -391,6 +412,11 @@ export class RawField extends UnidyComponent() {
     this.selected = updatedValues;
     // TODO: validate multiselect if needed
     this.writeStore(this.field, updatedValues);
+
+    if (updatedValues.length > 0 && this.getErrors()[this.field]) {
+      const { [this.field]: _cleared, ...remainingErrors } = this.getErrors();
+      this.setErrors(remainingErrors);
+    }
   };
 
   private onFocusField = () => {
