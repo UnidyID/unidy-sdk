@@ -206,6 +206,7 @@
     }
   },
   "profile": {
+    "readonlyPlaceholder": "Žádné informace",
     "signInToView": "Pro zobrazení profilu se přihlaste",
     "updated": "Profil byl aktualizován"
   },

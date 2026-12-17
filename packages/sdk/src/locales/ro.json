@@ -204,6 +204,7 @@
     }
   },
   "profile": {
+    "readonlyPlaceholder": "Nicio informație",
     "signInToView": "Vă rugăm să vă conectați pentru a vă vedea profilul",
     "updated": "Profilul a fost actualizat"
   },
