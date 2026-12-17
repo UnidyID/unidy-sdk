@@ -46,12 +46,12 @@ export class Field extends UnidyComponent() {
   @Prop() field!: string;
   /** If true, marks the field as required (in addition to backend configuration). */
   @Prop() required = false;
-  /** Placeholder text shown when field is readonly and has no value. */
-  @Prop() readonlyPlaceholder = "No information";
+  /** Placeholder text shown when field is readonly and has no value. Defaults to the translated `profile.readonlyPlaceholder`. */
+  @Prop() readonlyPlaceholder?: string;
   /** For phone fields: how to display country code selector ('icon' or 'label'). */
   @Prop() countryCodeDisplayOption?: "icon" | "label" = "label";
-  /** Error message shown when phone number validation fails. */
-  @Prop() invalidPhoneMessage = "Please enter a valid phone number.";
+  /** Error message shown when phone number validation fails. Defaults to the translated `errors.invalid_phone`. */
+  @Prop() invalidPhoneMessage?: string;
   /** CSS classes to apply to the input element. */
   @Prop({ attribute: "class-name" }) componentClassName?: string;
   /** If true, includes an empty option in select dropdowns. */
@@ -141,7 +141,7 @@ export class Field extends UnidyComponent() {
 
     const readonlyPlaceholderTranslationKey = `fields.${this.field}.readonlyPlaceholder`;
     const readonlyPlaceholder = t(readonlyPlaceholderTranslationKey, {
-      defaultValue: this.readonlyPlaceholder ? this.readonlyPlaceholder : "",
+      defaultValue: this.readonlyPlaceholder || t("profile.readonlyPlaceholder"),
     });
 
     const translatedOptions = (fieldData.options || []).map((opt) => {
@@ -221,6 +221,7 @@ export class Field extends UnidyComponent() {
               pattern={this.pattern}
               patternErrorMessage={this.patternErrorMessage}
               validationFunc={this.validationFunc}
+              invalidPhoneMessage={this.invalidPhoneMessage}
             />
             {profileState.fieldSaveStates[this.field] === "saving" && (
               <span part="field-save-indicator field-save-indicator--saving" class="field-save-indicator saving">

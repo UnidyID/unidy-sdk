@@ -203,6 +203,7 @@
     }
   },
   "profile": {
+    "readonlyPlaceholder": "Nessuna informazione",
     "signInToView": "Accedi per visualizzare il tuo profilo",
     "updated": "Il profilo è stato aggiornato"
   },
