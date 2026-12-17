@@ -18,7 +18,7 @@ import {
 } from "./store/oauth-store";
 
 export interface OAuthCallbacks {
-  onSuccess: (data: { token: string; application: OAuthApplication; redirectUrl: string }) => void;
+  onSuccess: (data: { token: string; application: OAuthApplication | null; redirectUrl: string }) => void;
   onError: (data: { error: string; errorIdentifier: string }) => void;
   onCancel: () => void;
 }
@@ -217,13 +217,11 @@ export class OAuthHelper {
 
     const finalUrl = redirectUrl.toString();
 
-    if (oauthState.application) {
-      this.callbacks.onSuccess({
-        token,
-        application: oauthState.application,
-        redirectUrl: finalUrl,
-      });
-    }
+    this.callbacks.onSuccess({
+      token,
+      application: oauthState.application,
+      redirectUrl: finalUrl,
+    });
 
     if (this.config.autoRedirect !== false) {
       if (oauthState.newtab) {
