@@ -196,6 +196,7 @@
     }
   },
   "profile": {
+    "readonlyPlaceholder": "Ingen information",
     "signInToView": "Logga in för att visa din profil",
     "updated": "Profilen är uppdaterad"
   },

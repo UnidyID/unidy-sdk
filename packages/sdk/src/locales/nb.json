@@ -204,6 +204,7 @@
     }
   },
   "profile": {
+    "readonlyPlaceholder": "Ingen informasjon",
     "signInToView": "Logg inn for å se profilen din",
     "updated": "Profilen er oppdatert"
   },

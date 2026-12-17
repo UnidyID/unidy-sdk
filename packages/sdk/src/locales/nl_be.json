@@ -189,6 +189,7 @@
     }
   },
   "profile": {
+    "readonlyPlaceholder": "Geen informatie",
     "signInToView": "Meld u aan om uw profiel te bekijken",
     "updated": "Profiel is bijgewerkt"
   },

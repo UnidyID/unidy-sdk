@@ -18,7 +18,8 @@ export class RawField extends UnidyComponent() {
   @Prop() required = false;
   @Prop() readonlyPlaceholder = "";
   @Prop() countryCodeDisplayOption?: "icon" | "label" = "label";
-  @Prop() invalidPhoneMessage = "Please enter a valid phone number.";
+  /** Error message shown when phone number validation fails. Defaults to the translated `errors.invalid_phone`. */
+  @Prop() invalidPhoneMessage?: string;
   @Prop({ attribute: "class-name" }) componentClassName?: string;
 
   @Prop() field!: string;

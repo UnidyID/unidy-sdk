@@ -237,10 +237,9 @@ export namespace Components {
          */
         "field": string;
         /**
-          * Error message shown when phone number validation fails.
-          * @default "Please enter a valid phone number."
+          * Error message shown when phone number validation fails. Defaults to the translated `errors.invalid_phone`.
          */
-        "invalidPhoneMessage": string;
+        "invalidPhoneMessage"?: string;
         /**
           * Regex pattern for custom validation.
          */
@@ -254,10 +253,9 @@ export namespace Components {
          */
         "placeholder"?: string;
         /**
-          * Placeholder text shown when field is readonly and has no value.
-          * @default "No information"
+          * Placeholder text shown when field is readonly and has no value. Defaults to the translated `profile.readonlyPlaceholder`.
          */
-        "readonlyPlaceholder": string;
+        "readonlyPlaceholder"?: string;
         /**
           * If true, renders the default label above the field.
           * @default true
@@ -723,9 +721,9 @@ export namespace Components {
         "emptyOption": boolean;
         "field": string;
         /**
-          * @default "Please enter a valid phone number."
+          * Error message shown when phone number validation fails. Defaults to the translated `errors.invalid_phone`.
          */
-        "invalidPhoneMessage": string;
+        "invalidPhoneMessage"?: string;
         "multiSelectOptions"?: MultiSelectOption[];
         "options"?: string | Option[];
         "pattern"?: string;
@@ -2244,8 +2242,7 @@ declare namespace LocalJSX {
          */
         "field": string;
         /**
-          * Error message shown when phone number validation fails.
-          * @default "Please enter a valid phone number."
+          * Error message shown when phone number validation fails. Defaults to the translated `errors.invalid_phone`.
          */
         "invalidPhoneMessage"?: string;
         /**
@@ -2261,8 +2258,7 @@ declare namespace LocalJSX {
          */
         "placeholder"?: string;
         /**
-          * Placeholder text shown when field is readonly and has no value.
-          * @default "No information"
+          * Placeholder text shown when field is readonly and has no value. Defaults to the translated `profile.readonlyPlaceholder`.
          */
         "readonlyPlaceholder"?: string;
         /**
@@ -2729,7 +2725,7 @@ declare namespace LocalJSX {
         "emptyOption"?: boolean;
         "field": string;
         /**
-          * @default "Please enter a valid phone number."
+          * Error message shown when phone number validation fails. Defaults to the translated `errors.invalid_phone`.
          */
         "invalidPhoneMessage"?: string;
         "multiSelectOptions"?: MultiSelectOption[];

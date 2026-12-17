@@ -93,7 +93,7 @@
     "invalid_input": "Invalid input",
     "invalid_passkey": "Invalid passkey",
     "invalid_password": "Invalid password",
-    "invalid_phone": "Please enter a valid phone number",
+    "invalid_phone": "Please enter a valid phone number.",
     "invalid_refresh_token": "Invalid refresh token",
     "invalid_required_fields_payload": "Invalid required fields payload",
     "invalid_reset_token": "Invalid reset token. Please request a new password reset email",
@@ -204,6 +204,7 @@
     }
   },
   "profile": {
+    "readonlyPlaceholder": "No information",
     "signInToView": "Please sign in to view your profile",
     "updated": "Profile is updated"
   },
