@@ -553,7 +553,7 @@ export namespace Components {
          */
         "backdropClassName": string;
         /**
-          * Custom CSS class name(s) to apply to the dialog element.
+          * Custom CSS class name(s) to apply to the `<dialog>` element inside `<u-oauth-modal>`, not to the `<u-oauth-modal>` host element. The dialog is centered by default. Add `fixed inset-0` or a flex layout to position it yourself.
           * @default ""
          */
         "componentClassName": string;
@@ -2569,7 +2569,7 @@ declare namespace LocalJSX {
          */
         "backdropClassName"?: string;
         /**
-          * Custom CSS class name(s) to apply to the dialog element.
+          * Custom CSS class name(s) to apply to the `<dialog>` element inside `<u-oauth-modal>`, not to the `<u-oauth-modal>` host element. The dialog is centered by default. Add `fixed inset-0` or a flex layout to position it yourself.
           * @default ""
          */
         "componentClassName"?: string;
