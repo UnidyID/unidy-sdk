@@ -46,7 +46,11 @@ export type AuthenticateWithMagicCodeArgs = { signInId: string } & Payload<{ cod
 export type UpdateMissingFieldsArgs = { signInId: string } & Payload<{ user: Record<string, any> }>;
 export type RefreshTokenArgs = { signInId: string; refreshToken: string };
 export type SendResetPasswordEmailArgs = { signInId: string } & Payload<{ returnTo: string }>;
-export type ResetPasswordArgs = { signInId: string; token: string } & Payload<{ password: string; passwordConfirmation: string; autoLogin?: boolean }>;
+export type ResetPasswordArgs = { signInId: string; token: string } & Payload<{
+  password: string;
+  passwordConfirmation: string;
+  autoLogin?: boolean;
+}>;
 export type ValidateResetPasswordTokenArgs = { signInId: string; token: string };
 export type SignOutArgs = { signInId: string; globalLogout?: boolean };
 export type GetPasskeyOptionsArgs = { signInId?: string };
