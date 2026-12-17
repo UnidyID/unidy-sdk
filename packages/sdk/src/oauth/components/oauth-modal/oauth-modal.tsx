@@ -5,11 +5,13 @@ import { getOAuthProvider, type OAuthProviderElement } from "../context";
 
 @Component({
   tag: "u-oauth-modal",
+  styleUrl: "oauth-modal.css",
   shadow: false,
 })
 export class OAuthModal extends UnidyComponent() {
   /**
-   * Custom CSS class name(s) to apply to the dialog element.
+   * Custom CSS class name(s) to apply to the `<dialog>` element inside `<u-oauth-modal>`, not to the `<u-oauth-modal>` host element.
+   * The dialog is centered by default. Add `fixed inset-0` or a flex layout to position it yourself.
    */
   @Prop({ attribute: "class-name" }) componentClassName = "";
 
@@ -84,7 +86,7 @@ export class OAuthModal extends UnidyComponent() {
         ref={this.setDialogRef}
         onClose={this.handleDialogClose}
         onClick={this.handleBackdropClick}
-        class={this.componentClassName}
+        class={`u:m-auto ${this.componentClassName}`.trim()}
         style={this.isActive ? undefined : { display: "none" }}
         aria-labelledby="oauth-modal-title"
         aria-describedby="oauth-modal-description"
