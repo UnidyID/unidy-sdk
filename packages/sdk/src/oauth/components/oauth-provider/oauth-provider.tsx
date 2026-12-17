@@ -4,7 +4,8 @@ import { OAuthHelper } from "../../helpers";
 
 export interface OAuthSuccessEvent {
   token: string;
-  application: OAuthApplication;
+  /** The application the user consented to. `null` when the user was already connected, because no consent step was shown. */
+  application: OAuthApplication | null;
   redirectUrl: string;
 }
 
@@ -31,7 +32,7 @@ export class OAuthProvider {
   /** If true, automatically redirects to the authorization URL after successful consent. */
   @Prop({ attribute: "auto-redirect" }) autoRedirect = true;
 
-  /** Fired on successful OAuth authorization. Contains the token, application details, and redirect URL. */
+  /** Fired on every successful OAuth authorization, including when the user was already connected (then `application` is `null`). Contains the token, application details and redirect URL. */
   @Event() oauthSuccess!: EventEmitter<OAuthSuccessEvent>;
   /** Fired when an error occurs during the OAuth flow. Contains the error message and optional identifier. */
   @Event() oauthError!: EventEmitter<OAuthErrorEvent>;

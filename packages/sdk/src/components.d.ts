@@ -2663,7 +2663,7 @@ declare namespace LocalJSX {
          */
         "onOauthError"?: (event: UOauthProviderCustomEvent<OAuthErrorEvent>) => void;
         /**
-          * Fired on successful OAuth authorization. Contains the token, application details, and redirect URL.
+          * Fired on every successful OAuth authorization, including when the user was already connected (then `application` is `null`). Contains the token, application details and redirect URL.
          */
         "onOauthSuccess"?: (event: UOauthProviderCustomEvent<OAuthSuccessEvent>) => void;
         /**
