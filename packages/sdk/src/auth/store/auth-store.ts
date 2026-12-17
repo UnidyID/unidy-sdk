@@ -116,65 +116,73 @@ const isRecoverableStep = (step: AuthStep | undefined): step is AuthStep => {
   return step !== undefined && RECOVERABLE_STEPS.includes(step);
 };
 
-const storedStep = localStorage.getItem(SESSION_KEYS.STEP) as AuthStep | null;
-const storedStepHistory = loadJsonFromStorage<AuthStep[]>(localStorage, SESSION_KEYS.STEP_HISTORY);
-const storedLoginOptions = loadJsonFromStorage<LoginOptions>(localStorage, SESSION_KEYS.LOGIN_OPTIONS);
-const storedSid = localStorage.getItem(SESSION_KEYS.SID);
-const storedBrands = loadJsonFromStorage<PersistedBrands>(localStorage, SESSION_KEYS.BRANDS);
-const storedMagicCodeStep = localStorage.getItem(SESSION_KEYS.MAGIC_CODE_STEP) as AuthState["magicCodeStep"];
+const emptyFieldErrors = (): AuthState["errors"] => ({
+  email: null,
+  password: null,
+  magicCode: null,
+  resetPassword: null,
+  invitation: null,
+  passkey: null,
+});
 
-// Brands describe one specific sign-in, so they are only restored while that sign-in is being
-// resumed - never for a fresh lookup or a redirect that started a new one.
-const recoverableBrands = isRecoverableStep(storedStep) && storedBrands?.sid && storedBrands.sid === storedSid ? storedBrands.brands : [];
+/**
+ * Auth state as a page load restores it from what is stored right now. `@stencil/store` calls this
+ * on every `reset()` as well, so in-memory state always matches storage after a reset: clear the
+ * stored session first, or the reset brings it back.
+ */
+const loadState = (): AuthState => {
+  const storedStep = localStorage.getItem(SESSION_KEYS.STEP) as AuthStep | null;
+  const storedStepHistory = loadJsonFromStorage<AuthStep[]>(localStorage, SESSION_KEYS.STEP_HISTORY);
+  const storedLoginOptions = loadJsonFromStorage<LoginOptions>(localStorage, SESSION_KEYS.LOGIN_OPTIONS);
+  const storedSid = localStorage.getItem(SESSION_KEYS.SID);
+  const storedBrands = loadJsonFromStorage<PersistedBrands>(localStorage, SESSION_KEYS.BRANDS);
 
-const initialState: AuthState = {
-  step: undefined,
-  initialStep: "email",
-  email: localStorage.getItem(SESSION_KEYS.EMAIL) ?? "",
-  password: "",
-  magicCodeStep: storedMagicCodeStep,
-  resetPassword: {
-    step: null,
-    token: null,
-    newPassword: "",
-    passwordConfirmation: "",
-  },
-  invitation: {
-    token: null,
-    newPassword: "",
-    passwordConfirmation: "",
-  },
-  sid: storedSid,
-  loading: false,
-  errors: {
-    email: null,
-    password: null,
-    magicCode: null,
-    resetPassword: null,
-    invitation: null,
-    passkey: null,
-  },
-  globalErrors: {},
-  enableResendAfter: 0,
-  authenticated: false,
-  missingRequiredFields: undefined,
-  availableLoginOptions: storedLoginOptions ?? {
-    magic_link: false,
-    password: false,
-    social_logins: [],
-    passkey: true,
-  },
-  brands: recoverableBrands,
-  token: sessionStorage.getItem(SESSION_KEYS.TOKEN),
-  refreshToken: localStorage.getItem(SESSION_KEYS.REFRESH_TOKEN),
-  backendSignedIn: false,
+  // Brands describe one specific sign-in, so they are only restored while that sign-in is being
+  // resumed - never for a fresh lookup or a redirect that started a new one.
+  const recoverableBrands = isRecoverableStep(storedStep) && storedBrands?.sid && storedBrands.sid === storedSid ? storedBrands.brands : [];
 
-  _pendingRecoveryStep: isRecoverableStep(storedStep) ? storedStep : null,
-  _stepHistory: isRecoverableStep(storedStep) && storedStepHistory ? storedStepHistory : [],
-  _initialStep: null,
+  return {
+    step: undefined,
+    initialStep: "email",
+    email: localStorage.getItem(SESSION_KEYS.EMAIL) ?? "",
+    password: "",
+    magicCodeStep: localStorage.getItem(SESSION_KEYS.MAGIC_CODE_STEP) as AuthState["magicCodeStep"],
+    resetPassword: {
+      step: null,
+      token: null,
+      newPassword: "",
+      passwordConfirmation: "",
+    },
+    invitation: {
+      token: null,
+      newPassword: "",
+      passwordConfirmation: "",
+    },
+    sid: storedSid,
+    loading: false,
+    errors: emptyFieldErrors(),
+    globalErrors: {},
+    enableResendAfter: 0,
+    authenticated: false,
+    missingRequiredFields: undefined,
+    availableLoginOptions: storedLoginOptions ?? {
+      magic_link: false,
+      password: false,
+      social_logins: [],
+      passkey: true,
+    },
+    brands: recoverableBrands,
+    token: sessionStorage.getItem(SESSION_KEYS.TOKEN),
+    refreshToken: localStorage.getItem(SESSION_KEYS.REFRESH_TOKEN),
+    backendSignedIn: false,
+
+    _pendingRecoveryStep: isRecoverableStep(storedStep) ? storedStep : null,
+    _stepHistory: isRecoverableStep(storedStep) && storedStepHistory ? storedStepHistory : [],
+    _initialStep: null,
+  };
 };
 
-const store = createStore<AuthState>(initialState);
+const store = createStore<AuthState>(loadState);
 const { state, reset } = store;
 
 const authStoreOnChange: <K extends keyof AuthState>(prop: K, cb: (value: AuthState[K]) => void) => () => void = store.onChange;
@@ -302,7 +310,7 @@ class AuthStore {
   }
 
   clearErrors() {
-    state.errors = initialState.errors;
+    state.errors = emptyFieldErrors();
     state.globalErrors = {};
   }
 
@@ -430,7 +438,7 @@ class AuthStore {
   }
 
   reset() {
-    reset();
+    // Storage first: the store reset rebuilds state from it (see loadState).
     saveToStorage(localStorage, SESSION_KEYS.SID, null);
     saveToStorage(localStorage, SESSION_KEYS.EMAIL, null);
     saveToStorage(localStorage, SESSION_KEYS.REFRESH_TOKEN, null);
@@ -442,6 +450,8 @@ class AuthStore {
     saveToStorage(localStorage, SESSION_KEYS.LOGIN_OPTIONS, null);
     saveToStorage(localStorage, SESSION_KEYS.MAGIC_CODE_STEP, null);
     saveToStorage(localStorage, SESSION_KEYS.BRANDS, null);
+
+    reset();
   }
 
   getPendingRecoveryStep(): AuthStep | null {
@@ -501,6 +511,14 @@ class AuthStore {
     // Preserve user context for convenience
     const email = state.email;
     const loginOptions = state.availableLoginOptions;
+
+    // Storage first: the store reset rebuilds state from it (see loadState).
+    saveToStorage(localStorage, SESSION_KEYS.SID, null);
+    saveToStorage(localStorage, SESSION_KEYS.REFRESH_TOKEN, null);
+    saveToStorage(sessionStorage, SESSION_KEYS.TOKEN, null);
+    saveToStorage(localStorage, SESSION_KEYS.STEP, null);
+    saveJsonToStorage(localStorage, SESSION_KEYS.STEP_HISTORY, null);
+    saveToStorage(localStorage, SESSION_KEYS.MAGIC_CODE_STEP, null);
     reset();
 
     state.email = email;
@@ -513,13 +531,6 @@ class AuthStore {
     state._initialStep = initialStep;
     state._stepHistory = [];
     state._pendingRecoveryStep = null;
-
-    saveToStorage(localStorage, SESSION_KEYS.SID, null);
-    saveToStorage(localStorage, SESSION_KEYS.REFRESH_TOKEN, null);
-    saveToStorage(sessionStorage, SESSION_KEYS.TOKEN, null);
-    saveToStorage(localStorage, SESSION_KEYS.STEP, null);
-    saveJsonToStorage(localStorage, SESSION_KEYS.STEP_HISTORY, null);
-    saveToStorage(localStorage, SESSION_KEYS.MAGIC_CODE_STEP, null);
   }
 }
 

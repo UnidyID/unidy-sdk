@@ -286,8 +286,7 @@ export class Auth {
     }
 
     // Capture sign-in context before reset — helpers.logout() needs it to call the sign-out
-    // endpoint, but authStore.reset() drops the live session (in-memory state reverts to the
-    // values read from storage at page load). The backend accepts expired ID tokens for
+    // endpoint, and authStore.reset() clears it. The backend accepts expired ID tokens for
     // sign-out (it only matches the sid claim), so the stored token is sent as-is.
     const idToken = authState.token;
     const signInId = authState.sid;
