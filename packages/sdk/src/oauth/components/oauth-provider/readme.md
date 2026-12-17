@@ -18,11 +18,11 @@
 
 ## Events
 
-| Event          | Description                                                                                           | Type                             |
-| -------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `oauthCancel`  | Fired when the user cancels the OAuth consent flow.                                                   | `CustomEvent<void>`              |
-| `oauthError`   | Fired when an error occurs during the OAuth flow. Contains the error message and optional identifier. | `CustomEvent<OAuthErrorEvent>`   |
-| `oauthSuccess` | Fired on successful OAuth authorization. Contains the token, application details, and redirect URL.   | `CustomEvent<OAuthSuccessEvent>` |
+| Event          | Description                                                                                                                                                                            | Type                             |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `oauthCancel`  | Fired when the user cancels the OAuth consent flow.                                                                                                                                    | `CustomEvent<void>`              |
+| `oauthError`   | Fired when an error occurs during the OAuth flow. Contains the error message and optional identifier.                                                                                  | `CustomEvent<OAuthErrorEvent>`   |
+| `oauthSuccess` | Fired on every successful OAuth authorization, including when the user was already connected (then `application` is `null`). Contains the token, application details and redirect URL. | `CustomEvent<OAuthSuccessEvent>` |
 
 
 ## Methods
