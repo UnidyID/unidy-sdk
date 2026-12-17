@@ -212,6 +212,7 @@
     }
   },
   "profile": {
+    "readonlyPlaceholder": "Ei tietoja",
     "signInToView": "Kirjaudu sisään nähdäksesi profiilisi",
     "updated": "Profiili on päivitetty"
   },

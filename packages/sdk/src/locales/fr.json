@@ -204,6 +204,7 @@
     }
   },
   "profile": {
+    "readonlyPlaceholder": "Aucune information",
     "signInToView": "Veuillez vous connecter pour voir votre profil",
     "updated": "Le profil a été mis à jour"
   },

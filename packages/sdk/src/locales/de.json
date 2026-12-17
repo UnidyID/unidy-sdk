@@ -204,6 +204,7 @@
     }
   },
   "profile": {
+    "readonlyPlaceholder": "Keine Angaben",
     "signInToView": "Bitte melden Sie sich an, um Ihr Profil anzuzeigen",
     "updated": "Profil wurde aktualisiert"
   },
