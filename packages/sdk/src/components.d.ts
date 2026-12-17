@@ -237,10 +237,9 @@ export namespace Components {
          */
         "field": string;
         /**
-          * Error message shown when phone number validation fails.
-          * @default "Please enter a valid phone number."
+          * Error message shown when phone number validation fails. Defaults to the translated `errors.invalid_phone`.
          */
-        "invalidPhoneMessage": string;
+        "invalidPhoneMessage"?: string;
         /**
           * Regex pattern for custom validation.
          */
@@ -254,10 +253,9 @@ export namespace Components {
          */
         "placeholder"?: string;
         /**
-          * Placeholder text shown when field is readonly and has no value.
-          * @default "No information"
+          * Placeholder text shown when field is readonly and has no value. Defaults to the translated `profile.readonlyPlaceholder`.
          */
-        "readonlyPlaceholder": string;
+        "readonlyPlaceholder"?: string;
         /**
           * If true, renders the default label above the field, or next to the checkbox for consent checkboxes. If false, a consent checkbox keeps the label as its accessible name (`aria-label`).
           * @default true
@@ -733,9 +731,9 @@ export namespace Components {
          */
         "hideLabel": boolean;
         /**
-          * @default "Please enter a valid phone number."
+          * Error message shown when phone number validation fails. Defaults to the translated `errors.invalid_phone`.
          */
-        "invalidPhoneMessage": string;
+        "invalidPhoneMessage"?: string;
         /**
           * Text rendered next to the checkbox of a `consent_checkbox`; clicking it toggles the checkbox. Without it, label the checkbox yourself.
          */
@@ -2264,8 +2262,7 @@ declare namespace LocalJSX {
          */
         "field": string;
         /**
-          * Error message shown when phone number validation fails.
-          * @default "Please enter a valid phone number."
+          * Error message shown when phone number validation fails. Defaults to the translated `errors.invalid_phone`.
          */
         "invalidPhoneMessage"?: string;
         /**
@@ -2281,8 +2278,7 @@ declare namespace LocalJSX {
          */
         "placeholder"?: string;
         /**
-          * Placeholder text shown when field is readonly and has no value.
-          * @default "No information"
+          * Placeholder text shown when field is readonly and has no value. Defaults to the translated `profile.readonlyPlaceholder`.
          */
         "readonlyPlaceholder"?: string;
         /**
@@ -2759,7 +2755,7 @@ declare namespace LocalJSX {
          */
         "hideLabel"?: boolean;
         /**
-          * @default "Please enter a valid phone number."
+          * Error message shown when phone number validation fails. Defaults to the translated `errors.invalid_phone`.
          */
         "invalidPhoneMessage"?: string;
         /**
