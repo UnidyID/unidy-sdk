@@ -63,3 +63,34 @@ test.describe("OAuth - Consent Flow (unauthenticated)", () => {
     await expect(connectButton).not.toBeVisible();
   });
 });
+
+test.describe("OAuth - Modal styling", () => {
+  test("dialog is centered without class-name even though the page's Tailwind preflight resets margins", async ({ page }) => {
+    await page.goto(routes.oauth);
+    await expect(page.locator("u-oauth-modal dialog")).toBeAttached();
+    await page.evaluate(() => document.querySelector("u-oauth-modal")?.setAttribute("class-name", ""));
+    await expect(page.locator("u-oauth-modal dialog")).not.toHaveClass(/fixed/);
+    await page.evaluate(() => {
+      const dialog = document.querySelector("u-oauth-modal dialog") as HTMLDialogElement;
+      // The demo only shows its OAuth section to a signed-in user
+      for (let element = dialog.parentElement; element; element = element.parentElement) {
+        element.classList.remove("hidden");
+        element.hidden = false;
+        element.style.display = "";
+      }
+      // The demo content is w-full, which has no size of its own inside a dialog that is sized by its content
+      (dialog.firstElementChild as HTMLElement).style.cssText = "width: 300px; height: 200px";
+      dialog.style.display = "";
+      dialog.showModal();
+    });
+
+    const dialog = page.locator("u-oauth-modal dialog[open]");
+    await expect(dialog).toBeVisible();
+    const box = await dialog.boundingBox();
+    const viewport = page.viewportSize();
+
+    expect(box).not.toBeNull();
+    expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - (viewport?.width ?? 0) / 2)).toBeLessThan(2);
+    expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) / 2 - (viewport?.height ?? 0) / 2)).toBeLessThan(2);
+  });
+});
