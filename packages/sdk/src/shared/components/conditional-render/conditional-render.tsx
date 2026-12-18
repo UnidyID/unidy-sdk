@@ -49,13 +49,28 @@ export class ConditionalRender extends UnidyComponent() {
   @Prop() not = false;
   @Prop() conditionFunction?: (state: AuthState) => boolean;
 
+  private warnedWhen?: string;
+
   private evaluateCondition(): unknown {
-    const predefinedFunction = PREDEFINED_CONDITIONS[this.when];
+    const predefinedFunction = this.when ? PREDEFINED_CONDITIONS[this.when] : undefined;
     if (predefinedFunction) {
       return predefinedFunction(this.is);
     }
 
+    if (this.when) {
+      this.warnUnknownCondition(this.when);
+    }
+
     return null;
+  }
+
+  private warnUnknownCondition(when: string) {
+    if (this.warnedWhen === when) return;
+    this.warnedWhen = when;
+
+    const call = when.match(/^([\w.]+)\((.*)\)$/);
+    const hint = call && PREDEFINED_CONDITIONS[call[1]] ? ` Pass the value as 'is' instead: when="${call[1]}" is="${call[2]}".` : "";
+    this.logger.warn(`[u-conditional-render] Unknown condition "${when}", so the content stays hidden.${hint}`);
   }
 
   private shouldRender(): boolean {
