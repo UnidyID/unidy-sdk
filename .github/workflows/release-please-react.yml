@@ -40,6 +40,9 @@ jobs:
         if: github.event_name == 'push'
         id: filter
         with:
+          # Compare with the previous commit on this branch. The default is the merge-base with master, which on a stable branch
+          # that has react commits of its own (a backport, a metadata sync) would always report react changes.
+          base: ${{ github.ref_name }}
           filters: |
             react:
               - 'packages/sdk-react/**'
