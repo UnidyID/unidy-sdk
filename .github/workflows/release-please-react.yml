@@ -24,8 +24,33 @@ permissions:
   id-token: write
 
 jobs:
+  # A stable branch is cut at an sdk release, so its react metadata can be older than the react releases on master. Running
+  # Release Please for react there on every sdk-only push would propose a react release that already exists. On stable
+  # branches it only runs when react files changed; on master it always runs.
+  changes:
+    name: Detect react changes
+    runs-on: ubuntu-latest
+    outputs:
+      react: ${{ steps.filter.outputs.react }}
+    steps:
+      - uses: actions/checkout@v6
+        if: github.event_name == 'push'
+
+      - uses: dorny/paths-filter@v4
+        if: github.event_name == 'push'
+        id: filter
+        with:
+          filters: |
+            react:
+              - 'packages/sdk-react/**'
+              - 'release-please-config-react.json'
+              - '.release-please-manifest-react.json'
+
   release-please:
-    if: github.event_name == 'push' || github.event.inputs.release_type == 'stable'
+    needs: changes
+    if: >-
+      (github.event_name == 'push' && (github.ref_name == 'master' || needs.changes.outputs.react == 'true'))
+      || github.event.inputs.release_type == 'stable'
     runs-on: ubuntu-latest
     outputs:
       release_created: ${{ steps.release.outputs.releases_created || steps.release.outputs.release_created }}
