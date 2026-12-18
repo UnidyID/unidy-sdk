@@ -371,7 +371,9 @@ A utility component that renders its children only when a specific condition is 
     - `auth.passwordEnabled` - True if password login is enabled
     - `auth.magicCodeEnabled` - True if magic code login is enabled
     - `auth.socialLoginsEnabled` - True if any social login providers are enabled
-    - `auth.hasSocialLogin(provider)` - True if a specific social provider is enabled
+    - `auth.hasSocialLogin` - True if a specific social provider is enabled. Pass the provider as `is`, e.g. `is="google"`
+    - `auth.hasOtherBrands` - True if the user can switch to another brand
+    - `auth.hasMultipleBrands` - True if more than one brand is available
     - `auth.loading` - True while an auth operation is in progress
     - `auth.authenticated` - True if the user is authenticated
     - `auth.magicCodeSent` - True if a magic code has been sent or requested
@@ -382,8 +384,8 @@ A utility component that renders its children only when a specific condition is 
     - `newsletter.hasCheckedNewsletters` - True if any newsletters are checked
     - `newsletter.hasPreferenceToken` - True if a preference token exists
     - `newsletter.hasEmail` - True if an email is entered
-    - `newsletter.subscribed(internalName)` - True if subscribed to a specific newsletter
-    - `newsletter.confirmed(internalName)` - True if subscription is confirmed
+    - `newsletter.subscribed` - True if subscribed to a specific newsletter. Pass its internal name as `is`, e.g. `is="weekly-digest"`
+    - `newsletter.confirmed` - True if the subscription to a specific newsletter is confirmed. Pass its internal name as `is`
     - `newsletter.loggedIn` - True if authenticated or has preference token
   - **Profile conditions:**
     - `profile.loading` - True while profile is loading
@@ -396,6 +398,8 @@ A utility component that renders its children only when a specific condition is 
 - `conditionFunction`: A custom function assigned **as a JavaScript property** (not as an HTML attribute) that receives the full `AuthState` and returns a boolean. Use this for custom conditional logic.
 
 > **Note:** Either `when` or `conditionFunction` must be provided.
+>
+> Conditions that need a value (`auth.hasSocialLogin`, `newsletter.subscribed`, `newsletter.confirmed`) read it from `is`. A call form such as `when="newsletter.subscribed(weekly-digest)"` is not supported: the condition is unknown, the content stays hidden and a warning is logged to the console.
 
 **Slots:**
 
@@ -2214,7 +2218,7 @@ Newsletter preference management uses a special token-based authentication flow 
   </div>
 
   <!-- Preference checkboxes for granular control -->
-  <u-conditional-render when="newsletter.subscribed(weekly-digest)">
+  <u-conditional-render when="newsletter.subscribed" is="weekly-digest">
     <div class="preferences">
       <label>
         <u-newsletter-preference-checkbox
@@ -2234,7 +2238,7 @@ Newsletter preference management uses a special token-based authentication flow 
   </u-conditional-render>
 
   <!-- Resend confirmation for unconfirmed subscriptions -->
-  <u-conditional-render when="newsletter.subscribed(weekly-digest)" not>
+  <u-conditional-render when="newsletter.subscribed" is="weekly-digest" not>
     <u-newsletter-resend-doi-button internal-name="weekly-digest">
       Resend confirmation email
     </u-newsletter-resend-doi-button>
