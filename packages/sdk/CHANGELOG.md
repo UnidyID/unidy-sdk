@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.15.0](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-v1.14.0...@unidy.io/sdk-v1.15.0) (2026-12-18)
+
+
+### Features
+
+* add brand connections API client ([#323](https://github.com/UnidyID/unidy-sdk/issues/323)) ([9bdc44b](https://github.com/UnidyID/unidy-sdk/commit/9bdc44b80daf5e98ee29b07e2596641bd304a499))
+* auto-login user after successful password reset ([#288](https://github.com/UnidyID/unidy-sdk/issues/288)) ([140c64b](https://github.com/UnidyID/unidy-sdk/commit/140c64b266d6438c38db26e04ff7745140538b31))
+
+
+### Bug Fixes
+
+* [UD-3107] emit oauthSuccess when the user is already connected ([#389](https://github.com/UnidyID/unidy-sdk/issues/389)) ([9e87c8c](https://github.com/UnidyID/unidy-sdk/commit/9e87c8cbf43e6b9cd35843fde4c04b1ccf397c11))
+* [UD-3109] center the u-oauth-modal dialog under Tailwind preflight and document class-name ([#387](https://github.com/UnidyID/unidy-sdk/issues/387)) ([cb3b84b](https://github.com/UnidyID/unidy-sdk/commit/cb3b84bfc065331f74368b2999add85730edf1bc))
+* [UD-3460] correct the conditional-render docs and warn about unknown conditions ([#391](https://github.com/UnidyID/unidy-sdk/issues/391)) ([5c9215b](https://github.com/UnidyID/unidy-sdk/commit/5c9215bbb8ada89dda8657ccdeddda51eac4ddde))
+* [UD-3830] translate the phone and read-only messages of u-field ([#390](https://github.com/UnidyID/unidy-sdk/issues/390)) ([338284a](https://github.com/UnidyID/unidy-sdk/commit/338284a0383157510bc8b2c4fc703febf65d2852))
+* [UD-4103] validate required registration fields when a step is submitted ([#385](https://github.com/UnidyID/unidy-sdk/issues/385)) ([06ba226](https://github.com/UnidyID/unidy-sdk/commit/06ba22697a0c376bc97a036aee2c53779ed9083d))
+* center the u-oauth-modal dialog under Tailwind preflight and document class-name ([cb3b84b](https://github.com/UnidyID/unidy-sdk/commit/cb3b84bfc065331f74368b2999add85730edf1bc))
+* correct the conditional-render docs and warn about unknown conditions ([5c9215b](https://github.com/UnidyID/unidy-sdk/commit/5c9215bbb8ada89dda8657ccdeddda51eac4ddde))
+* emit oauthSuccess when the user is already connected ([9e87c8c](https://github.com/UnidyID/unidy-sdk/commit/9e87c8cbf43e6b9cd35843fde4c04b1ccf397c11))
+* translate the phone and read-only messages of u-field ([338284a](https://github.com/UnidyID/unidy-sdk/commit/338284a0383157510bc8b2c4fc703febf65d2852))
+
 ## [1.14.0](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-v1.13.0...@unidy.io/sdk-v1.14.0) (2026-12-09)
 
 
