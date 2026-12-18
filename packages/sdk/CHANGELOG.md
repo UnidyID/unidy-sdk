@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.13.3](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-v1.13.2...@unidy.io/sdk-v1.13.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* [UD-3107] emit oauthSuccess when the user is already connected ([f9b5522](https://github.com/UnidyID/unidy-sdk/commit/f9b5522e60b89ca45382d6e99ac40a71e42e5e97))
+* [UD-3109] center the u-oauth-modal dialog under Tailwind preflight and document class-name ([58e3301](https://github.com/UnidyID/unidy-sdk/commit/58e3301059462d41e7ce0f0c83ef33d1e289c71d))
+* [UD-3460] correct the conditional-render docs and warn about unknown conditions ([4b66610](https://github.com/UnidyID/unidy-sdk/commit/4b666106546f6f641ed07b1148685112e137e1a1))
+* [UD-3830] translate the phone and read-only messages of u-field ([e01b2ed](https://github.com/UnidyID/unidy-sdk/commit/e01b2ed74c1a7763e5054b63fffb42fa99cb5934))
+* [UD-4103] validate required registration fields when a step is submitted ([9da1482](https://github.com/UnidyID/unidy-sdk/commit/9da1482169c2fe77d3cc5123d327360292ae5e7d))
+
 ## [1.13.2](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-v1.13.1...@unidy.io/sdk-v1.13.2) (2026-12-09)
 
 
