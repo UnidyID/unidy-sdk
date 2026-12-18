@@ -1,5 +1,4 @@
 {
-  "last-release-sha": "4a88f27fb3e077134dd906eb058e834cc0c9b128",
   "packages": {
     "packages/sdk-react": {
       "package-name": "@unidy.io/sdk-react",
