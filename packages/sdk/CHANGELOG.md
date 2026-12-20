@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.1](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-v1.15.0...@unidy.io/sdk-v1.15.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* [UD-4125] send the ID token when auth.logout() signs out ([#386](https://github.com/UnidyID/unidy-sdk/issues/386)) ([0980395](https://github.com/UnidyID/unidy-sdk/commit/0980395c8902f2f45687c3b22e80a718c3649823))
+
 ## [1.15.0](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-v1.14.0...@unidy.io/sdk-v1.15.0) (2026-12-18)
 
 
