@@ -52,7 +52,8 @@ export type ResetPasswordArgs = { signInId: string; token: string } & Payload<{
   autoLogin?: boolean;
 }>;
 export type ValidateResetPasswordTokenArgs = { signInId: string; token: string };
-export type SignOutArgs = { signInId: string; globalLogout?: boolean };
+/** `idToken` is sent instead of the current session's token, for callers that clear local auth state before signing out. */
+export type SignOutArgs = { signInId: string; globalLogout?: boolean; idToken?: string };
 export type GetPasskeyOptionsArgs = { signInId?: string };
 export type AuthenticateWithPasskeyArgs = Payload<{ credential: PasskeyCredential }>;
 export type ConnectBrandArgs = { signInId: string };

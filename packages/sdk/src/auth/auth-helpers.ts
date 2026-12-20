@@ -228,18 +228,15 @@ export class AuthHelpers {
     return this.passkeys.cancel();
   }
 
-  async logout(globalLogout?: boolean, signInId?: string | null, backendSignedIn?: boolean) {
+  async logout(globalLogout?: boolean, signInId?: string | null, backendSignedIn?: boolean, idToken?: string | null) {
     await this.cancelPasskeyAuthentication();
-    const [error, _] = await this.client.auth.signOut({
+    // No global auth error on failure: local state is already cleared, so it would only surface
+    // in the next visitor's sign-in flow. Callers get the error from the return value instead.
+    return this.client.auth.signOut({
       signInId: (signInId ?? authState.sid) as string,
       globalLogout: globalLogout ?? backendSignedIn ?? authState.backendSignedIn,
+      idToken: idToken ?? undefined,
     });
-
-    if (error) {
-      authStore.setGlobalError("auth", error);
-    }
-
-    return [error, _] as const;
   }
 
   // Single-flight: refresh tokens rotate server-side, so concurrent refreshes with the same

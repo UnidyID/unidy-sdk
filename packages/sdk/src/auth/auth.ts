@@ -279,8 +279,16 @@ export class Auth {
    * @returns `true` on success, or an AuthError if backend logout failed.
    */
   async logout(globalLogout?: boolean): Promise<boolean | AuthError> {
-    // Capture sign-in context before reset — helpers.logout() needs these to call the
-    // sign-out endpoint, but authStore.reset() clears them synchronously.
+    // With no access token at all (e.g. a fresh tab whose session-restore refresh is still in
+    // flight), get one first — the backend rejects a sign-out without X-ID-Token.
+    if (!authState.token && authState.refreshToken) {
+      await this.getToken();
+    }
+
+    // Capture sign-in context before reset — helpers.logout() needs it to call the sign-out
+    // endpoint, and authStore.reset() clears it. The backend accepts expired ID tokens for
+    // sign-out (it only matches the sid claim), so the stored token is sent as-is.
+    const idToken = authState.token;
     const signInId = authState.sid;
     const backendSignedIn = authState.backendSignedIn;
 
@@ -290,7 +298,7 @@ export class Auth {
     // Re-arm ready so SPA routes that await auth.ready wait for sign-out to settle.
     this.resetReady();
 
-    const [error, _] = await this.helpers.logout(globalLogout, signInId, backendSignedIn);
+    const [error, _] = await this.helpers.logout(globalLogout, signInId, backendSignedIn, idToken);
 
     // Mark settled regardless of outcome — local state is already cleared.
     this.markReady();
