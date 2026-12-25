@@ -19,6 +19,17 @@ export interface ApiClientConfig {
   onConnectionChange?: (isConnected: boolean) => void;
 }
 
+/** A read older than this may hang on a lost connection, so a new one is sent instead of joining it. */
+const JOIN_READS_FOR_MS = 5_000;
+
+/** Writes of all clients on the page. On `globalThis`, because the web components and `sdk-react` each bundle their own copy of this file. */
+const pageWrites = globalThis as unknown as Record<symbol, number | undefined>;
+const WRITES = Symbol.for("@unidy.io/sdk:writes");
+const writeCount = () => pageWrites[WRITES] ?? 0;
+const countWrite = () => {
+  pageWrites[WRITES] = writeCount() + 1;
+};
+
 /** Query parameters that can be passed to GET requests */
 export type QueryParams = Record<string, string | number | boolean | undefined | null>;
 
@@ -53,6 +64,8 @@ export abstract class BaseApiClient {
 
   public baseUrl: string;
   public api_key: string;
+
+  private readonly runningReads = new Map<string, { startedAt: number; response: Promise<ApiResponse<unknown>> }>();
 
   constructor(config: ApiClientConfig) {
     this.baseUrl = config.baseUrl;
@@ -169,20 +182,52 @@ export abstract class BaseApiClient {
     }
   }
 
+  /**
+   * Reads of the signed-in user that are identical and still running share one request, e.g. two `useProfile()` hooks on a page.
+   * Other GETs may create something (a passkey challenge, a session), so each of them is sent.
+   */
   async get<T>(endpoint: string, headers?: HeadersInit, params?: QueryParams): Promise<ApiResponse<T>> {
-    const queryString = this.buildQueryString(params);
-    return this.request<T>("GET", `${endpoint}${queryString}`, undefined, headers);
+    const path = `${endpoint}${this.buildQueryString(params)}`;
+    const allHeaders = this.mergeHeaders(this.baseHeaders(), headers);
+    if (!allHeaders.has("X-ID-Token")) return this.request<T>("GET", path, undefined, headers);
+
+    const key = JSON.stringify([writeCount(), this.baseUrl, path, Array.from(allHeaders)]);
+    const running = this.runningReads.get(key);
+    if (running && Date.now() - running.startedAt < JOIN_READS_FOR_MS) {
+      const response = (await running.response) as ApiResponse<T>;
+      // Its own copy, so callers can't change each other's data.
+      return { ...response, data: response.data && JSON.parse(JSON.stringify(response.data)) };
+    }
+
+    const response = this.request<T>("GET", path, undefined, headers);
+    const read = { startedAt: Date.now(), response };
+    this.runningReads.set(key, read);
+    try {
+      return await response;
+    } finally {
+      if (this.runningReads.get(key) === read) this.runningReads.delete(key);
+    }
   }
 
   async post<T>(endpoint: string, body: object, headers?: HeadersInit): Promise<ApiResponse<T>> {
-    return this.request<T>("POST", endpoint, body, headers);
+    return this.write<T>("POST", endpoint, body, headers);
   }
 
   async patch<T>(endpoint: string, body: object, headers?: HeadersInit): Promise<ApiResponse<T>> {
-    return this.request<T>("PATCH", endpoint, body, headers);
+    return this.write<T>("PATCH", endpoint, body, headers);
   }
 
   async delete<T>(endpoint: string, headers?: HeadersInit): Promise<ApiResponse<T>> {
-    return this.request<T>("DELETE", endpoint, undefined, headers);
+    return this.write<T>("DELETE", endpoint, undefined, headers);
+  }
+
+  /** A read that started before or during a write may miss its change, so later reads must not join it. */
+  private async write<T>(method: string, endpoint: string, body?: object, headers?: HeadersInit): Promise<ApiResponse<T>> {
+    countWrite();
+    try {
+      return await this.request<T>(method, endpoint, body, headers);
+    } finally {
+      countWrite();
+    }
   }
 }
