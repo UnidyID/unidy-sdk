@@ -108,4 +108,33 @@ describe("BaseApiClient reads", () => {
     client.get("/profile", signedIn());
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
+
+  it("never joins a read from before or during a write of another client", async () => {
+    const reader = newClient();
+    const writer = newClient();
+    reader.get("/profile", signedIn());
+    const write = writer.patch("/profile", {}, signedIn());
+    reader.get("/profile", signedIn());
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+
+    answers[1]({});
+    await write;
+    reader.get("/profile", signedIn());
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("notices a write of a client from another bundle, e.g. sdk-react next to the web components", () => {
+    let otherBundle: typeof import("./standalone") | undefined;
+    jest.isolateModules(() => {
+      otherBundle = require("./standalone");
+    });
+    if (!otherBundle) throw new Error("the second copy did not load");
+    expect(otherBundle.StandaloneApiClient).not.toBe(StandaloneApiClient);
+
+    const reader = newClient();
+    reader.get("/profile", signedIn());
+    new otherBundle.StandaloneApiClient({ baseUrl: "https://id.example.com", apiKey: "key" }).patch("/profile", {}, signedIn());
+    reader.get("/profile", signedIn());
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
 });

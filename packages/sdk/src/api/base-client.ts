@@ -22,6 +22,14 @@ export interface ApiClientConfig {
 /** A read older than this may hang on a lost connection, so a new one is sent instead of joining it. */
 const JOIN_READS_FOR_MS = 5_000;
 
+/** Writes of all clients on the page. On `globalThis`, because the web components and `sdk-react` each bundle their own copy of this file. */
+const pageWrites = globalThis as unknown as Record<symbol, number | undefined>;
+const WRITES = Symbol.for("@unidy.io/sdk:writes");
+const writeCount = () => pageWrites[WRITES] ?? 0;
+const countWrite = () => {
+  pageWrites[WRITES] = writeCount() + 1;
+};
+
 /** Query parameters that can be passed to GET requests */
 export type QueryParams = Record<string, string | number | boolean | undefined | null>;
 
@@ -183,7 +191,7 @@ export abstract class BaseApiClient {
     const allHeaders = this.mergeHeaders(this.baseHeaders(), headers);
     if (!allHeaders.has("X-ID-Token")) return this.request<T>("GET", path, undefined, headers);
 
-    const key = JSON.stringify([this.baseUrl, path, Array.from(allHeaders)]);
+    const key = JSON.stringify([writeCount(), this.baseUrl, path, Array.from(allHeaders)]);
     const running = this.runningReads.get(key);
     if (running && Date.now() - running.startedAt < JOIN_READS_FOR_MS) {
       const response = (await running.response) as ApiResponse<T>;
@@ -215,11 +223,11 @@ export abstract class BaseApiClient {
 
   /** A read that started before or during a write may miss its change, so later reads must not join it. */
   private async write<T>(method: string, endpoint: string, body?: object, headers?: HeadersInit): Promise<ApiResponse<T>> {
-    this.runningReads.clear();
+    countWrite();
     try {
       return await this.request<T>(method, endpoint, body, headers);
     } finally {
-      this.runningReads.clear();
+      countWrite();
     }
   }
 }
