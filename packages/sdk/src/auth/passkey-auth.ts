@@ -1,24 +1,11 @@
 import { jwtDecode } from "jwt-decode";
 import type { PasskeyOptionsResponse, TokenResponse, UnidyClient } from "../api";
 import { createLogger } from "../logger";
-import { decodeBase64Url, PASSKEY_ERRORS } from "../shared/passkey-utils";
+import { buildPublicKeyOptions, PASSKEY_ERRORS } from "../shared/passkey-utils";
 import type { TokenPayload } from "./auth";
 import { authState, authStore } from "./store/auth-store";
 
 const logger = createLogger("PasskeyAuth");
-
-function buildPublicKeyOptions(options: PasskeyOptionsResponse): PublicKeyCredentialRequestOptions {
-  return {
-    challenge: decodeBase64Url(options.challenge).buffer as ArrayBuffer,
-    timeout: options.timeout || 60000,
-    rpId: options.rpId,
-    userVerification: (options.userVerification as UserVerificationRequirement) || "required",
-    allowCredentials: options.allowCredentials?.map((cred) => ({
-      ...cred,
-      id: decodeBase64Url(cred.id),
-    })),
-  };
-}
 
 function formatCredentialForServer(credential: PublicKeyCredential) {
   const response = credential.response as AuthenticatorAssertionResponse;

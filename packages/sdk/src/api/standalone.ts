@@ -1,6 +1,7 @@
 import { AuthService } from "../auth/api/auth";
 import { NewsletterService } from "../newsletter/api/newsletters";
 import { OAuthService } from "../oauth/api/oauth";
+import { EmailChangeService } from "../profile/api/email-change";
 import { ProfileService } from "../profile/api/profile";
 import { ServicesService } from "../services/api/services";
 import { SubscriptionsService } from "../ticketable/api/subscriptions";
@@ -47,6 +48,8 @@ export type * from "../newsletter/api/newsletters";
 export { NewsletterService } from "../newsletter/api/newsletters";
 export type * from "../oauth/api/oauth";
 export { OAuthService } from "../oauth/api/oauth";
+export type * from "../profile/api/email-change";
+export { EmailChangeService } from "../profile/api/email-change";
 export type * from "../profile/api/profile";
 export { ProfileService } from "../profile/api/profile";
 export type * from "../services/api/services";
@@ -140,6 +143,7 @@ export class StandaloneUnidyClient {
   public auth: AuthService;
   public newsletters: NewsletterService;
   public oauth: OAuthService;
+  public emailChange: EmailChangeService;
   public profile: ProfileService;
   public services: ServicesService;
   public tickets: TicketsService;
@@ -154,6 +158,7 @@ export class StandaloneUnidyClient {
     this.auth = new AuthService(apiClient, deps);
     this.newsletters = new NewsletterService(apiClient, deps);
     this.oauth = new OAuthService(apiClient, deps);
+    this.emailChange = new EmailChangeService(apiClient, deps);
     this.profile = new ProfileService(apiClient, deps);
     this.services = new ServicesService(apiClient, deps);
     this.tickets = new TicketsService(apiClient, deps);

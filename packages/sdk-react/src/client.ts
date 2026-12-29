@@ -1,5 +1,6 @@
 import {
   AuthService,
+  EmailChangeService,
   NewsletterService,
   OAuthService,
   ProfileService,
@@ -89,6 +90,7 @@ export class ReactUnidyClient extends StandaloneUnidyClient {
     this.auth = new AuthService(apiClient, deps);
     this.newsletters = new NewsletterService(apiClient, deps);
     this.oauth = new OAuthService(apiClient, deps);
+    this.emailChange = new EmailChangeService(apiClient, deps);
     this.profile = new ProfileService(apiClient, deps);
     this.services = new ServicesService(apiClient, deps);
     this.tickets = new TicketsService(apiClient, deps);

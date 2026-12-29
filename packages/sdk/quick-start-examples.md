@@ -15,6 +15,7 @@ Table of Contents
       - [Simple Profile Icon with Logout:](#simple-profile-icon-with-logout)
       - [Profile Icon with Hover Dropdown Menu:](#profile-icon-with-hover-dropdown-menu)
     - [Quick Start: Modal login](#quick-start-modal-login)
+    - [Change the signed-in user’s email](#change-the-signed-in-users-email)
     - [Quick Start: Account Deletion](#quick-start-account-deletion)
     - [Quick Start: Profile QR Code](#quick-start-profile-qr-code)
 
@@ -749,6 +750,68 @@ This example demonstrates how to implement a modal login form using the Unidy SD
 </body>
 </html>
 ```
+
+### Change the signed-in user’s email
+
+The browser, React and standalone clients expose `client.emailChange`. The [working demo](src/profile/email-change.html) shows how to render each step. The tenant needs API V2 and the brand must allow email changes. Use a client key assigned to the brand, an allowed origin and a live SDK sign-in. Generic profile updates ignore `email`.
+
+With a configured `<u-config>`, read the current state before prompting for credentials.
+
+```ts
+import { Auth, getUnidyClient } from "@unidy.io/sdk";
+
+const auth = await Auth.getInstance();
+await auth.ready;
+const change = getUnidyClient().emailChange;
+const [error, result] = await change.get();
+
+if (error === null && result && "next_step" in result) {
+  console.log(result.next_step, result.credentials);
+} else if (result && "details" in result) {
+  console.log(error, result.details[0]?.code);
+}
+```
+
+With a standalone client, provide a function that resolves the current ID token or returns `null` when signed out. The SDK supplies the bearer client key and `X-ID-Token` on each request. Cookies are omitted.
+
+```ts
+import { createStandaloneClient } from "@unidy.io/sdk/standalone";
+
+function emailChange(baseUrl: string, apiKey: string, getIdToken: () => Promise<string | null>) {
+  return createStandaloneClient({ baseUrl, apiKey, deps: { getIdToken } }).emailChange;
+}
+```
+
+Each operation returns `[null, state]` on success, except `passkeyOptions()`, which returns WebAuthn options. Always render the returned `next_step`.
+
+| Step | What to do |
+| --- | --- |
+| `start` | Offer only methods in `credentials`. For `password` call `change.start({ password })`. For `passkey` call `change.startWithPasskey()` from a button click. If the list is empty, call `change.start()` to send a code to the current address. |
+| `verify_current_email` | Call `change.verify({ code })` with all four digits as a string, including leading zeroes. This authorizes entering a new address. |
+| `submit_new_email` | Call `change.submit(newEmail)` before `expires_at`. The current address stays active. |
+| `verify_new_email` | Call `change.verify({ code })` with the code delivered to the new address. Every change requires this proof. |
+| `restart` | Authorization has expired. Call `change.cancel()` and start again. |
+| `complete` | The email changed. Discard local credentials for the completed session and sign in again with the new address. |
+
+A native passkey client can call `change.passkeyOptions()` followed by `change.start({ credential })`. Use the brand’s relying party, an explicitly allowed WebAuthn origin, required user verification and base64url binary fields. Get a fresh challenge for each attempt. A challenge expires in two minutes and only works in the issuing session.
+
+Both verification steps also accept `change.verify({ token })` for a link token. A hosted link can be opened on another device. Call `change.get()` when returning to the app. A completed change revokes SDK sessions on all devices. A missing token or 401 can also mean the session expired, so confirm the address after signing in again. The service leaves local session storage to the caller.
+
+Use `change.resend()` at or after `resend_at` to replace an expired or missing code. Only the newest proof is valid. Both timestamps are nullable ISO 8601 strings. Use `change.cancel()` to invalidate pending proofs before choosing a different address.
+
+#### Error handling
+
+On failure the SDK returns `[identifier, error]`. Inspect `error?.details?.[0]?.code` for a server reason. Local errors may have a null second element.
+
+| Identifier or detail | Recovery |
+| --- | --- |
+| `missing_id_token`, `unauthorized` | Check the client configuration and ask the user to sign in again. |
+| `forbidden`, `feature_not_enabled`, `real_email_required`, `not_found` | Check the brand, feature settings and initial account setup. |
+| `conflict` | Resume with `get()` for `already_started`. For `email_in_use`, cancel and choose another address. Availability is checked after new-mailbox proof. |
+| `unprocessable_content` | Retry `invalid_password`, `invalid_passkey` or `invalid_code` carefully. Refresh for `credential_required`, `passkey_unavailable`, `link_expired`, `link_already_used` or `no_pending_verification`. Correct `invalid_email`, `error_blank_email` or `error_same_email`. Contact support for `invalid_subscription`. |
+| `rate_limited` | Wait before retrying. `magic_code_recently_created` means the resend delay applies. `account_locked` means too many attempts. |
+| `passkey_cancelled`, `passkey_not_supported`, `passkey_security_error`, `passkey_invalid_state`, `passkey_error` | Retry from a user gesture on a supported origin or use another listed credential. |
+| `bad_request`, `invalid_response`, `schema_validation_error`, `connection_failed`, `internal_error` | Check the request or connection and read the state before repeating a write. |
 
 ### Quick Start: Account Deletion
 

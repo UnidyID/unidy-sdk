@@ -33,6 +33,7 @@ export const config: Config = {
         { src: "auth/single-step.html", dest: "auth/single-step.html" },
         { src: "oauth/index.html", dest: "oauth/index.html" },
         { src: "profile/index.html", dest: "profile/index.html" },
+        { src: "profile/email-change.html", dest: "profile/email-change.html" },
         { src: "profile/partial.html", dest: "profile/partial.html" },
         { src: "registration/internal-matching.html", dest: "registration/internal-matching.html" },
         { src: "services/index.html", dest: "services/index.html" },
