@@ -16,6 +16,7 @@ export const routes = {
   oauth: "/oauth",
   newsletter: "/newsletter",
   profile: "/profile",
+  emailChange: "/profile/email-change.html",
   profilePartial: "/profile/partial.html",
   ticketable: "/ticketable",
   ticketTransfers: "/ticketable/transfers.html",

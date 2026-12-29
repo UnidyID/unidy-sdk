@@ -1,4 +1,13 @@
-export const PASSKEY_ERRORS: Record<string, string> = {
+import type { PasskeyOptionsResponse } from "../auth/api/schemas";
+
+export type PasskeyError =
+  | "passkey_not_supported"
+  | "passkey_cancelled"
+  | "passkey_security_error"
+  | "passkey_invalid_state"
+  | "passkey_error";
+
+export const PASSKEY_ERRORS: Partial<Record<string, PasskeyError>> = {
   NotSupportedError: "passkey_not_supported",
   NotAllowedError: "passkey_cancelled",
   SecurityError: "passkey_security_error",
@@ -15,7 +24,18 @@ export function decodeBase64Url(base64url: string): Uint8Array {
   return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
 }
 
-function encodeToBase64Url(buffer: ArrayBuffer): string {
+export function buildPublicKeyOptions(options: PasskeyOptionsResponse, discoverable = false): PublicKeyCredentialRequestOptions {
+  return {
+    challenge: decodeBase64Url(options.challenge).buffer as ArrayBuffer,
+    timeout: options.timeout || 60000,
+    rpId: options.rpId,
+    userVerification: (options.userVerification as UserVerificationRequirement) || "required",
+    // Immediate requests must never carry an allowlist. Conditional requests also identify the account by assertion.
+    allowCredentials: discoverable ? [] : options.allowCredentials?.map((cred) => ({ ...cred, id: decodeBase64Url(cred.id) })),
+  };
+}
+
+export function encodeToBase64Url(buffer: ArrayBuffer): string {
   return btoa(String.fromCharCode(...new Uint8Array(buffer)))
     .replace(/\+/g, "-")
     .replace(/\//g, "_")

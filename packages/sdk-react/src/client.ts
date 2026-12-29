@@ -1,6 +1,7 @@
 import {
   AuthService,
   BrandConnectionsService,
+  EmailChangeService,
   NewsletterService,
   OAuthService,
   ProfileService,
@@ -91,6 +92,7 @@ export class ReactUnidyClient extends StandaloneUnidyClient {
     this.brandConnections = new BrandConnectionsService(apiClient, deps);
     this.newsletters = new NewsletterService(apiClient, deps);
     this.oauth = new OAuthService(apiClient, deps);
+    this.emailChange = new EmailChangeService(apiClient, deps);
     this.profile = new ProfileService(apiClient, deps);
     this.services = new ServicesService(apiClient, deps);
     this.tickets = new TicketsService(apiClient, deps);

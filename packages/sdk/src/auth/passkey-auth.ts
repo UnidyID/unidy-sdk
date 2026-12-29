@@ -1,8 +1,8 @@
 import { jwtDecode } from "jwt-decode";
-import type { PasskeyOptionsResponse, TokenResponse, UnidyClient } from "../api";
+import type { TokenResponse, UnidyClient } from "../api";
 import { onChange as onRegistrationChange, registrationState, registrationStore } from "../registration/store/registration-store";
 import { captchaManager } from "../shared/captcha";
-import { decodeBase64Url, isWebAuthnSupported, PASSKEY_ERRORS } from "../shared/passkey-utils";
+import { buildPublicKeyOptions, isWebAuthnSupported, PASSKEY_ERRORS } from "../shared/passkey-utils";
 import type { TokenPayload } from "./auth";
 import { authState, authStore, onChange } from "./store/auth-store";
 
@@ -44,17 +44,6 @@ type Operation = {
   controller?: AbortController;
   loading: boolean;
 };
-
-function buildPublicKeyOptions(options: PasskeyOptionsResponse, discoverable: boolean): PublicKeyCredentialRequestOptions {
-  return {
-    challenge: decodeBase64Url(options.challenge).buffer as ArrayBuffer,
-    timeout: options.timeout || 60000,
-    rpId: options.rpId,
-    userVerification: (options.userVerification as UserVerificationRequirement) || "required",
-    // Immediate requests must never carry an allowlist. Conditional requests also identify the account by assertion.
-    allowCredentials: discoverable ? [] : options.allowCredentials?.map((cred) => ({ ...cred, id: decodeBase64Url(cred.id) })),
-  };
-}
 
 function formatCredentialForServer(credential: PublicKeyCredential) {
   const response = credential.response as AuthenticatorAssertionResponse;

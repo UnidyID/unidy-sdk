@@ -46,6 +46,11 @@ packages/sdk-react/src/        → React hooks, provider, type bridges
 packages/sdk/e2e/              → Playwright tests; demo pages in www/
 ```
 
+## Profile email change
+
+- `client.emailChange` uses the ordinary V1 SDK client and ID token at `/api/sdk/v1/profile/email_change`. Requests and responses are flat. The generic profile write and sign-in flow stay unchanged.
+- Resume with `get()` after the user follows a hosted link. The final proof revokes SDK sessions. Clear the completed session locally and sign in again.
+
 ## Connection to Main Rails App
 
 - Communicates with a Unidy backend instance via REST API + OAuth
