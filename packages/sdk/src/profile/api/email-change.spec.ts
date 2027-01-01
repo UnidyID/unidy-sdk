@@ -49,6 +49,7 @@ describe("EmailChangeService", () => {
 
   it.each([
     [422, "link_expired"],
+    [422, "blocked_email_domain"],
     [409, "email_in_use"],
     [429, "account_locked"],
     [401, "invalid_id_token"],

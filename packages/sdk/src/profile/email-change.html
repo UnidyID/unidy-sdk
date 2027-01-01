@@ -71,6 +71,7 @@
         email_in_use: "This address is unavailable. Cancel and try another address.",
         error_same_email: "Enter a different address.",
         invalid_email: "Check the new email address.",
+        blocked_email_domain: "This email domain is blocked. Use an address on another domain.",
         passkey_cancelled: "Passkey verification was cancelled.",
         rate_limit_exceeded: "Please wait before trying again.",
         account_locked: "Too many attempts. Please wait before trying again.",
@@ -108,8 +109,8 @@
         find("#step").focus();
       }
 
-      function resetSession(token) {
-        if (token && token === authState.token) {
+      function resetSession({ sid, token }) {
+        if (token && (sid ? sid === authState.sid : token === authState.token)) {
           authStore.reset();
           authStore.setAuthenticated(false);
         }
@@ -118,14 +119,14 @@
       async function run(action) {
         const controls = find("fieldset");
         if (controls.disabled) return;
-        const token = authState.token;
+        const session = { sid: authState.sid, token: authState.token };
         controls.disabled = true;
         find("#retry").hidden = true;
         find('[role="alert"]').textContent = "";
         try {
           const [error, result] = await action();
           if (["missing_id_token", "invalid_id_token", "expired_id_token"].includes(error)) {
-            resetSession(token);
+            resetSession(session);
             clearTimeout(resendTimer);
             form.reset();
             form.hidden = true;
@@ -139,7 +140,7 @@
             if (error === "already_started") find("#refresh").hidden = false;
             find('[role="alert"]').textContent = messages[error] || "Unable to continue. Try again.";
           } else {
-            if (result.next_step === "complete") resetSession(token);
+            if (result.next_step === "complete") resetSession(session);
             show(result);
           }
         } finally {

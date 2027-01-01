@@ -49,7 +49,8 @@ packages/sdk/e2e/              → Playwright tests; demo pages in www/
 ## Profile email change
 
 - `client.emailChange` uses the ordinary V1 SDK client and ID token at `/api/sdk/v1/profile/email_change`. Requests and responses are flat. The generic profile write and sign-in flow stay unchanged.
-- Resume with `get()` after the user follows a hosted link. The final proof revokes SDK sessions. Clear the completed session locally and sign in again.
+- Resume with `get()` after the user follows a hosted link. The final proof revokes SDK sessions. Match the sign-in ID (`sid`) before clearing local state because the access token can rotate during verification. For tokens without a sign-in ID, compare the token itself.
+- The React client imports `EmailChangeService` from the standalone SDK. It requires the core 1.16 release or later.
 
 ## Connection to Main Rails App
 

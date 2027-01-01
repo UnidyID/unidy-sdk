@@ -27,6 +27,7 @@ const ErrorIdentifier = z.enum([
   "no_pending_verification",
   "magic_code_recently_created",
   "invalid_email",
+  "blocked_email_domain",
   "error_same_email",
   "error_blank_email",
   "email_in_use",

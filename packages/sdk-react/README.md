@@ -8,7 +8,7 @@ React hooks for the [Unidy](https://unidy.io) SDK. Provides authentication, news
 npm install @unidy.io/sdk-react @unidy.io/sdk
 ```
 
-**Peer dependencies:** `react >= 18`, `@unidy.io/sdk`
+Requires `react >= 18` and `@unidy.io/sdk >= 1.16.0`. The client imports `EmailChangeService` from the standalone SDK.
 
 ## Quick Start
 

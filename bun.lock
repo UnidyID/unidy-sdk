@@ -14,7 +14,7 @@
     },
     "packages/sdk": {
       "name": "@unidy.io/sdk",
-      "version": "1.13.0",
+      "version": "1.15.0",
       "dependencies": {
         "@sentry/browser": "^11.10.0",
         "@stencil/store": "^2.2.5",
@@ -56,7 +56,7 @@
     },
     "packages/sdk-react": {
       "name": "@unidy.io/sdk-react",
-      "version": "0.8.0",
+      "version": "0.10.0",
       "dependencies": {
         "jwt-decode": "^4.0.0",
       },
@@ -76,7 +76,7 @@
         "vite": "^8.3.5",
       },
       "peerDependencies": {
-        "@unidy.io/sdk": ">=1.13.0",
+        "@unidy.io/sdk": ">=1.16.0",
         "react": ">=18",
       },
     },

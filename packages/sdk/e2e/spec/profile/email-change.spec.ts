@@ -9,9 +9,13 @@ const state = (next_step: string, credentials: string[] = []) => ({
   resend_at: null,
 });
 
-async function signIn(page: Page) {
-  const claims = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
-  const token = `header.${claims}.signature`;
+function accessToken(sid?: string, exp = Math.floor(Date.now() / 1000) + 3600) {
+  const claims = Buffer.from(JSON.stringify({ sid, exp })).toString("base64url");
+  return `header.${claims}.signature`;
+}
+
+async function signIn(page: Page, sid?: string) {
+  const token = accessToken(sid);
   await page.addInitScript((jwt) => sessionStorage.setItem("unidy_token", jwt), token);
   return token;
 }
@@ -65,6 +69,78 @@ test("submits a password and a new address, resends, then verifies a code by key
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("unidy_token"))).toBeNull();
   expect(calls).toEqual(["GET", "POST", "PATCH", "POST /resend", "POST /verify", "POST /verify"]);
+});
+
+test("a blocked domain can be corrected without restarting the change", async ({ page }) => {
+  await signIn(page);
+  await page.route(`**${path}`, (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: state("submit_new_email") });
+    if (route.request().postDataJSON().new_email === "next@blocked.test") {
+      return route.fulfill({ status: 422, json: { error_identifier: "blocked_email_domain" } });
+    }
+    return route.fulfill({ json: state("verify_new_email") });
+  });
+  await page.goto(routes.emailChange);
+  const field = page.getByLabel("New email");
+  await field.fill("next@blocked.test");
+  await field.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("domain is blocked");
+  await expect(field).toBeFocused();
+  await field.fill("next@example.com");
+  await field.press("Enter");
+  await expect(page.getByLabel("Verification code")).toBeVisible();
+});
+
+test("clears the completed sign-in even when verification refreshes the token", async ({ page }) => {
+  await signIn(page, "original");
+  const refreshed = accessToken("original", Math.floor(Date.now() / 1000) + 7200);
+  await page.route("**/api/sdk/v1/sign_ins/original/refresh_token", (route) =>
+    route.fulfill({ json: { jwt: refreshed, refresh_token: "rotated" } }),
+  );
+  await page.route(`**${path}`, (route) => route.fulfill({ json: state("verify_new_email") }));
+  await page.route(`**${path}/verify`, (route) => {
+    expect(route.request().headers()["x-id-token"]).toBe(refreshed);
+    return route.fulfill({ json: state("complete") });
+  });
+  await page.goto(routes.emailChange);
+  await page.getByLabel("Verification code").fill("1234");
+  await page.evaluate(
+    async (expired) => {
+      const { authStore } = await import(new URL("/build/index.esm.js", location.origin).href);
+      authStore.setRefreshToken("refresh");
+      authStore.setToken(expired);
+    },
+    accessToken("original", 0),
+  );
+  await page.getByRole("button", { name: "Verify code" }).click();
+  await expect(page.getByRole("status")).toContainText("Sign in again");
+  const session = await page.evaluate(async () => {
+    const { authState } = await import(new URL("/build/index.esm.js", location.origin).href);
+    return [authState.authenticated, sessionStorage.getItem("unidy_token"), localStorage.getItem("unidy_refresh_token")];
+  });
+  expect(session).toEqual([false, null, null]);
+});
+
+test("a late verification response leaves a newer sign-in intact", async ({ page }) => {
+  await signIn(page, "original");
+  await page.route(`**${path}`, (route) => route.fulfill({ json: state("verify_new_email") }));
+  await page.route(`**${path}/verify`, async (route) => {
+    await page.evaluate(async () => {
+      const { authStore } = await import(new URL("/build/index.esm.js", location.origin).href);
+      authStore.setSignInId("newer");
+      authStore.setToken("newer-token");
+      authStore.setRefreshToken("newer-refresh");
+    });
+    await route.fulfill({ json: state("complete") });
+  });
+  await page.goto(routes.emailChange);
+  await page.getByLabel("Verification code").fill("1234");
+  await page.getByRole("button", { name: "Verify code" }).click();
+  await expect(page.getByRole("status")).toContainText("Sign in again");
+  expect(await page.evaluate(() => [sessionStorage.getItem("unidy_token"), localStorage.getItem("unidy_refresh_token")])).toEqual([
+    "newer-token",
+    "newer-refresh",
+  ]);
 });
 
 test("starts with the current mailbox, resumes after a link on another device and cancels", async ({ page }) => {
