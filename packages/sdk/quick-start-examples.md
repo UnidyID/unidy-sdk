@@ -809,7 +809,7 @@ Each operation returns `[null, state]` on success, except `passkeyOptions()`, wh
 
 A native passkey client can call `change.passkeyOptions()` followed by `change.start({ credential })`. Use the brand’s relying party, an explicitly allowed WebAuthn origin, required user verification and base64url binary fields. Get a fresh challenge for each attempt. A challenge expires in two minutes and only works in the issuing session.
 
-Both verification steps also accept `change.verify({ token })` for a link token. A hosted link can be opened on another device. Call `change.get()` when returning to the app. A completed change revokes SDK sessions on all devices. A missing token or 401 can also mean the session expired, so confirm the address after signing in again. The service leaves local session storage to the caller.
+Both verification steps also accept `change.verify({ token })` for a link token. A hosted link can be opened on another device. Call `change.get()` when returning to the app. A completed change revokes SDK sessions on all devices. A missing token or 401 can also mean the session expired, so confirm the address after signing in again. The service leaves local session storage to the caller. Match the sign-in ID (`sid`) before clearing credentials. A token can refresh during verification, and a response for an earlier session must leave a newer sign-in intact.
 
 Use `change.resend()` at or after `resend_at` to replace an expired or missing code. Only the newest proof is valid. Both timestamps are nullable ISO 8601 strings. Use `change.cancel()` to invalidate pending proofs before choosing a different address.
 
@@ -823,6 +823,7 @@ On failure the first tuple element is the SDK V1 error identifier. The second el
 | `missing_api_key`, `invalid_api_key`, `origin_not_allowed`, `feature_disabled`, `real_email_required`, `not_found` | Check the client, brand settings and initial account setup. |
 | `already_started`, `link_expired`, `link_already_used`, `no_pending_verification` | Read the state again and resume, resend or restart as indicated. |
 | `invalid_password`, `invalid_passkey`, `invalid_code`, `passkey_unavailable`, `credential_required` | Check the credentials currently offered. Use a fresh passkey prompt for each attempt. |
+| `blocked_email_domain` | Submit an address on another domain. If the domain was blocked after submission, cancel the pending change and start again. |
 | `invalid_email`, `error_blank_email`, `error_same_email`, `email_in_use` | Correct the address. If verification reports an unavailable address, cancel and choose another. |
 | `rate_limit_exceeded`, `magic_code_recently_created`, `account_locked` | Wait before retrying. |
 | `passkey_cancelled`, `passkey_not_supported`, `passkey_security_error`, `passkey_invalid_state`, `passkey_error` | Retry from a user gesture on a supported origin or use another listed credential. |
