@@ -5,6 +5,7 @@ import { createLogger } from "../logger";
 import { NewsletterService } from "../newsletter";
 import { OAuthService } from "../oauth/api/oauth";
 import { ProfileService } from "../profile";
+import { EmailChangeService } from "../profile/api/email-change";
 import { CaptchaService } from "../shared/captcha";
 import { captureException } from "../shared/sentry";
 import { unidyState } from "../shared/store/unidy-store";
@@ -17,6 +18,7 @@ export * from "../auth/api/auth";
 export * from "../brand-connections/api/brand-connections";
 export * from "../newsletter/api/newsletters";
 export * from "../oauth/api/oauth";
+export * from "../profile/api/email-change";
 export * from "../profile/api/profile";
 export * from "../shared/captcha";
 export * from "../ticketable/api/subscriptions";
@@ -48,6 +50,7 @@ export class UnidyClient {
   private apiClient: ApiClient;
 
   newsletters: NewsletterService;
+  emailChange: EmailChangeService;
   profile: ProfileService;
   auth: AuthService;
   brandConnections: BrandConnectionsService;
@@ -63,6 +66,7 @@ export class UnidyClient {
 
     // Initialize services with browser-specific dependencies
     this.newsletters = new NewsletterService(this.apiClient, createBrowserDeps("NewsletterService"));
+    this.emailChange = new EmailChangeService(this.apiClient, createBrowserDeps("EmailChangeService"));
     this.profile = new ProfileService(this.apiClient, createBrowserDeps("ProfileService"));
     this.auth = new AuthService(this.apiClient, createBrowserDeps("AuthService"));
     this.brandConnections = new BrandConnectionsService(this.apiClient, createBrowserDeps("BrandConnectionsService"));

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Change email · Unidy SDK</title>
+    <script type="module" src="/build/sdk.esm.js"></script>
+    <link rel="stylesheet" href="/demo.css" />
+  </head>
+  <body class="min-h-screen bg-slate-50 text-slate-900">
+    <u-config base-url="http://localhost:3000" api-key="public-newsletter-api-key"></u-config>
+    <main class="mx-auto max-w-lg px-5 py-12">
+      <a class="text-blue-800 underline" href="/profile">Back to profile</a>
+      <h1 class="mt-8 text-3xl font-semibold">Change email</h1>
+      <p class="mt-3 text-slate-700" id="step" role="status" tabindex="-1">Checking your account…</p>
+      <a class="mt-4 text-blue-800 underline" id="sign-in" href="/auth" hidden>Sign in</a>
+      <button type="button" class="mt-4 py-2 text-blue-800 underline" id="retry" hidden>Try again</button>
+      <form class="mt-6 space-y-4" hidden>
+        <fieldset class="space-y-4">
+          <label class="block font-medium" hidden>Current password
+            <input class="mt-1 block w-full rounded-md border border-slate-500 bg-white p-3" type="password" autocomplete="current-password" required />
+          </label>
+          <label class="block font-medium" hidden>New email
+            <input class="mt-1 block w-full rounded-md border border-slate-500 bg-white p-3" type="email" autocomplete="email" required />
+          </label>
+          <label class="block font-medium" hidden>Verification code
+            <input class="mt-1 block w-full rounded-md border border-slate-500 bg-white p-3" type="text" inputmode="numeric" autocomplete="one-time-code" aria-describedby="step" required />
+          </label>
+          <div class="flex flex-wrap gap-3">
+            <button type="submit" class="rounded-md bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800">Continue</button>
+            <button type="button" class="rounded-md border border-blue-700 px-5 py-3 font-semibold text-blue-800" id="passkey">Use a passkey</button>
+          </div>
+          <div class="flex flex-wrap gap-5">
+            <button type="button" class="py-2 text-blue-800 underline disabled:text-slate-600 disabled:no-underline" id="resend">Resend code</button>
+            <button type="button" class="py-2 text-blue-800 underline" id="refresh">Check progress</button>
+            <button type="button" class="py-2 text-red-800 underline" id="cancel">Cancel change</button>
+          </div>
+        </fieldset>
+      </form>
+      <p class="mt-3 text-red-800" role="alert"></p>
+    </main>
+    <script type="module">
+      import { Auth, authState, authStore, getUnidyClient } from "/build/index.esm.js";
+
+      const find = (selector) => document.querySelector(selector);
+      const form = find("form");
+      const password = find('[type="password"]');
+      const email = find('[type="email"]');
+      const code = find('[inputmode="numeric"]');
+      const auth = await Auth.getInstance();
+      await auth.ready;
+      const change = getUnidyClient().emailChange;
+      const instructions = {
+        start: "Confirm your identity to continue.",
+        submit_new_email: "Enter the address you want to use. We’ll send you a verification code.",
+        restart: "Your authorization expired. Cancel this change and start again.",
+        complete: "Your email has changed. Sign in again with your new email.",
+      };
+      const messages = {
+        already_started: "A change is in progress. Check progress to continue.",
+        invalid_passkey: "Try your passkey again or use another listed credential.",
+        passkey_security_error: "This site cannot use the brand’s passkey. Continue on your hosted profile.",
+        passkey_not_supported: "Use a browser that supports passkeys or another listed credential.",
+        feature_disabled: "Email changes are disabled for this brand.",
+        invalid_password: "Check your password and try again.",
+        invalid_code: "Check the verification code and try again.",
+        link_expired: "This proof has expired. Check progress to resend the code or restart.",
+        link_already_used: "This code has already been used. Check progress for the next step.",
+        email_in_use: "This address is unavailable. Cancel and try another address.",
+        error_same_email: "Enter a different address.",
+        invalid_email: "Check the new email address.",
+        blocked_email_domain: "This email domain is blocked. Use an address on another domain.",
+        passkey_cancelled: "Passkey verification was cancelled.",
+        rate_limit_exceeded: "Please wait before trying again.",
+        account_locked: "Too many attempts. Please wait before trying again.",
+        magic_code_recently_created: "Please wait before requesting another code.",
+      };
+
+      let resendTimer;
+      function updateResend(resendAt) {
+        clearTimeout(resendTimer);
+        const button = find("#resend");
+        const delay = resendAt ? Date.parse(resendAt) - Date.now() : 0;
+        button.disabled = delay > 0;
+        button.textContent = button.disabled ? "Resend after " + new Date(resendAt).toLocaleTimeString() : "Resend code";
+        if (button.disabled) resendTimer = setTimeout(() => updateResend(resendAt), delay);
+      }
+
+      function show(state) {
+        const { next_step: step, credentials } = state;
+        const starting = step === "start";
+        const verifying = step === "verify_current_email" || step === "verify_new_email";
+        form.reset();
+        if (verifying) {
+          const digits = state.code_length ?? 4;
+          code.pattern = "[0-9]{" + digits + "}";
+          code.maxLength = digits;
+        }
+        form.hidden = step === "complete";
+        find("#sign-in").hidden = !form.hidden;
+        for (const [field, visible] of [[password, starting && credentials.includes("password")], [email, step === "submit_new_email"], [code, verifying]]) {
+          field.closest("label").hidden = field.disabled = !visible;
+        }
+        find('[type="submit"]').hidden = step === "restart" || (starting && credentials.length && password.disabled);
+        find('[type="submit"]').textContent = verifying ? "Verify code" : (starting && !credentials.length) || !email.disabled ? "Send code" : "Continue";
+        find("#passkey").hidden = !starting || !credentials.includes("passkey");
+        find("#resend").hidden = !verifying;
+        updateResend(state.resend_at);
+        find("#cancel").hidden = starting;
+        find("#refresh").hidden = starting;
+        const prompt = find("#step");
+        if (verifying) {
+          const mailbox = step === "verify_current_email" ? "current" : "new";
+          prompt.textContent = `Enter the ${code.maxLength}-digit code sent to your ${mailbox} email. If you opened the link elsewhere, check progress.`;
+        } else {
+          prompt.textContent = starting && !credentials.length ? "Send a code to your current email to continue." : instructions[step];
+        }
+        prompt.focus();
+      }
+
+      function resetSession({ sid, token }) {
+        if (token && (sid ? sid === authState.sid : token === authState.token)) {
+          authStore.reset();
+          authStore.setAuthenticated(false);
+        }
+      }
+
+      async function run(action) {
+        const controls = find("fieldset");
+        if (controls.disabled) return;
+        const session = { sid: authState.sid, token: authState.token };
+        controls.disabled = true;
+        find("#retry").hidden = true;
+        find('[role="alert"]').textContent = "";
+        try {
+          const [error, result] = await action();
+          if (["missing_id_token", "invalid_id_token", "expired_id_token"].includes(error)) {
+            resetSession(session);
+            clearTimeout(resendTimer);
+            form.reset();
+            form.hidden = true;
+            find("#sign-in").hidden = false;
+            find("#step").textContent = "Sign in to check your email change.";
+          } else if (error) {
+            if (form.hidden) {
+              find("#step").textContent = "Could not check your account.";
+              find("#retry").hidden = false;
+            }
+            if (error === "already_started") find("#refresh").hidden = false;
+            find('[role="alert"]').textContent = messages[error] || "Unable to continue. Try again.";
+          } else {
+            if (result.next_step === "complete") resetSession(session);
+            show(result);
+          }
+        } finally {
+          password.value = "";
+          code.value = "";
+          controls.disabled = false;
+          if (find('[role="alert"]').textContent) {
+            (form.hidden ? find("#retry") : form.querySelector("input:enabled, button:not([hidden])"))?.focus();
+          }
+        }
+      }
+
+      form.onsubmit = (event) => {
+        event.preventDefault();
+        if (!email.disabled) return run(() => change.submit(email.value));
+        if (!code.disabled) return run(() => change.verify({ code: code.value }));
+        return run(() => change.start(password.disabled ? undefined : { password: password.value }));
+      };
+      find("#passkey").onclick = () => run(() => change.startWithPasskey());
+      find("#resend").onclick = () => run(() => change.resend());
+      find("#cancel").onclick = () => run(() => change.cancel());
+      find("#retry").onclick = find("#refresh").onclick = () => run(() => change.get());
+      await run(() => change.get());
+    </script>
+  </body>
+</html>
