@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-react-v0.10.0...@unidy.io/sdk-react-v0.11.0) (2027-01-02)
+
+
+### Features
+
+* [UD-4146] Support verified email changes in SDK V1 ([#402](https://github.com/UnidyID/unidy-sdk/issues/402)) ([d6e32c8](https://github.com/UnidyID/unidy-sdk/commit/d6e32c8f5e9496a43e5e3f5fce77e9488baceb14))
+
 ## [0.10.0](https://github.com/UnidyID/unidy-sdk/compare/@unidy.io/sdk-react-v0.9.0...@unidy.io/sdk-react-v0.10.0) (2026-12-18)
 
 
