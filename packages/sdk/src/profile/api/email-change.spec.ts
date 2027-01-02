@@ -41,6 +41,13 @@ describe("EmailChangeService", () => {
     expect(client.delete).toHaveBeenCalledWith(path, headers);
   });
 
+  it.each([4, 6, 8])("preserves the issued %i-digit length when resuming", async (code_length) => {
+    const { request, service } = setup();
+    const data = { ...state, next_step: "verify_new_email", code_length };
+    request.mockResolvedValueOnce({ success: true, status: 200, data });
+    expect(await service.get()).toEqual([null, data]);
+  });
+
   it("does not submit credentials when signed out", async () => {
     const { service, request } = setup(null);
     expect(await service.start({ password: "example" })).toEqual(["missing_id_token", null]);

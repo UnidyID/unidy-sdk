@@ -59,6 +59,7 @@ const StateSchema = z.object({
   credentials: z.array(z.enum(["password", "passkey"])),
   expires_at: z.string().nullable(),
   resend_at: z.string().nullable(),
+  code_length: z.union([z.literal(4), z.literal(6), z.literal(8)]).nullish(),
 });
 
 const OptionsSchema = PasskeyOptionsResponseSchema.extend({
@@ -159,7 +160,7 @@ export class EmailChangeService extends BaseService {
     return this.request("patch", PATH, StateSchema, { new_email: newEmail });
   }
 
-  /** Verify either mailbox. Complete means the address changed and a fresh sign-in is required. */
+  /** Verify either mailbox using the current step’s code_length or a link token. Complete means the address changed and a fresh sign-in is required. */
   verify(proof: EmailChangeProof): Promise<EmailChangeResult> {
     return this.request("post", `${PATH}/verify`, StateSchema, proof);
   }

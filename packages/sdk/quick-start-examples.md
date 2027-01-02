@@ -801,7 +801,7 @@ Each operation returns `[null, state]` on success, except `passkeyOptions()`, wh
 | Step | What to do |
 | --- | --- |
 | `start` | Offer only methods in `credentials`. For `password` call `change.start({ password })`. For `passkey` call `change.startWithPasskey()` from a button click. If the list is empty, call `change.start()` to send a code to the current address. |
-| `verify_current_email` | Call `change.verify({ code })` with all four digits as a string, including leading zeroes. This authorizes entering a new address. |
+| `verify_current_email` | Call `change.verify({ code })` with all digits as a string, including leading zeroes. This authorizes entering a new address. |
 | `submit_new_email` | Call `change.submit(newEmail)` before `expires_at`. The current address stays active. |
 | `verify_new_email` | Call `change.verify({ code })` with the code delivered to the new address. Every change requires this proof. |
 | `restart` | Authorization has expired. Call `change.cancel()` and start again. |
@@ -810,6 +810,8 @@ Each operation returns `[null, state]` on success, except `passkeyOptions()`, wh
 A native passkey client can call `change.passkeyOptions()` followed by `change.start({ credential })`. Use the brand’s relying party, an explicitly allowed WebAuthn origin, required user verification and base64url binary fields. Get a fresh challenge for each attempt. A challenge expires in two minutes and only works in the issuing session.
 
 Both verification steps also accept `change.verify({ token })` for a link token. A hosted link can be opened on another device. Call `change.get()` when returning to the app. A completed change revokes SDK sessions on all devices. A missing token or 401 can also mean the session expired, so confirm the address after signing in again. The service leaves local session storage to the caller. Match the sign-in ID (`sid`) before clearing credentials. A token can refresh during verification, and a response for an earlier session must leave a newer sign-in intact.
+
+For either verification step, use `code_length` from the latest response for your input and instructions. New codes have six digits by default and tenants can choose eight. A pending code keeps its original length. Older servers without this field use four digits. Read the length again after resending or resuming on another device.
 
 Use `change.resend()` at or after `resend_at` to replace an expired or missing code. Only the newest proof is valid. Both timestamps are nullable ISO 8601 strings. Use `change.cancel()` to invalidate pending proofs before choosing a different address.
 

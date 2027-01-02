@@ -24,7 +24,7 @@
             <input class="mt-1 block w-full rounded-md border border-slate-500 bg-white p-3" type="email" autocomplete="email" required />
           </label>
           <label class="block font-medium" hidden>Verification code
-            <input class="mt-1 block w-full rounded-md border border-slate-500 bg-white p-3" type="text" inputmode="numeric" pattern="[0-9]{4}" autocomplete="one-time-code" maxlength="4" required />
+            <input class="mt-1 block w-full rounded-md border border-slate-500 bg-white p-3" type="text" inputmode="numeric" autocomplete="one-time-code" aria-describedby="step" required />
           </label>
           <div class="flex flex-wrap gap-3">
             <button type="submit" class="rounded-md bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800">Continue</button>
@@ -52,9 +52,7 @@
       const change = getUnidyClient().emailChange;
       const instructions = {
         start: "Confirm your identity to continue.",
-        verify_current_email: "Enter the four digits sent to your current email. If you opened the link elsewhere, check progress.",
         submit_new_email: "Enter the address you want to use. We’ll send you a verification code.",
-        verify_new_email: "Enter the four digits sent to your new email. If you opened the link elsewhere, check progress.",
         restart: "Your authorization expired. Cancel this change and start again.",
         complete: "Your email has changed. Sign in again with your new email.",
       };
@@ -65,7 +63,7 @@
         passkey_not_supported: "Use a browser that supports passkeys or another listed credential.",
         feature_disabled: "Email changes are disabled for this brand.",
         invalid_password: "Check your password and try again.",
-        invalid_code: "Check the four digits and try again.",
+        invalid_code: "Check the verification code and try again.",
         link_expired: "This proof has expired. Check progress to resend the code or restart.",
         link_already_used: "This code has already been used. Check progress for the next step.",
         email_in_use: "This address is unavailable. Cancel and try another address.",
@@ -93,6 +91,11 @@
         const starting = step === "start";
         const verifying = step === "verify_current_email" || step === "verify_new_email";
         form.reset();
+        if (verifying) {
+          const digits = state.code_length ?? 4;
+          code.pattern = "[0-9]{" + digits + "}";
+          code.maxLength = digits;
+        }
         form.hidden = step === "complete";
         find("#sign-in").hidden = !form.hidden;
         for (const [field, visible] of [[password, starting && credentials.includes("password")], [email, step === "submit_new_email"], [code, verifying]]) {
@@ -105,8 +108,14 @@
         updateResend(state.resend_at);
         find("#cancel").hidden = starting;
         find("#refresh").hidden = starting;
-        find("#step").textContent = starting && !credentials.length ? "Send a code to your current email to continue." : instructions[step];
-        find("#step").focus();
+        const prompt = find("#step");
+        if (verifying) {
+          const mailbox = step === "verify_current_email" ? "current" : "new";
+          prompt.textContent = `Enter the ${code.maxLength}-digit code sent to your ${mailbox} email. If you opened the link elsewhere, check progress.`;
+        } else {
+          prompt.textContent = starting && !credentials.length ? "Send a code to your current email to continue." : instructions[step];
+        }
+        prompt.focus();
       }
 
       function resetSession({ sid, token }) {

@@ -46,11 +46,11 @@ test("submits a password and a new address, resends, then verifies a code by key
     }
     if (action === "PATCH") {
       expect(request.postDataJSON()).toEqual({ new_email: "next@example.com" });
-      return route.fulfill({ json: state("verify_new_email") });
+      return route.fulfill({ json: { ...state("verify_new_email"), code_length: 6 } });
     }
-    if (action === "POST /resend") return route.fulfill({ json: state("verify_new_email") });
+    if (action === "POST /resend") return route.fulfill({ json: { ...state("verify_new_email"), code_length: 8 } });
     const { code } = request.postDataJSON();
-    if (code !== "1234") return route.fulfill({ status: 422, json: { error_identifier: "invalid_code" } });
+    if (code !== "01234567") return route.fulfill({ status: 422, json: { error_identifier: "invalid_code" } });
     return route.fulfill({ json: state("complete") });
   });
 
@@ -59,11 +59,19 @@ test("submits a password and a new address, resends, then verifies a code by key
   await page.keyboard.press("Enter");
   await page.getByLabel("New email").fill("next@example.com");
   await page.keyboard.press("Enter");
+  const input = page.getByLabel("Verification code");
+  await expect(input).toHaveAttribute("maxlength", "6");
+  await expect(input).toHaveAccessibleDescription(/6-digit code/);
   await page.getByRole("button", { name: "Resend code" }).click();
-  await page.getByLabel("Verification code").fill("1111");
+  await expect(input).toHaveAttribute("maxlength", "8");
+  await expect(input).toHaveAccessibleDescription(/8-digit code/);
+  await input.fill("111111");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert")).toContainText("Check the four digits");
-  await page.getByLabel("Verification code").fill("1234");
+  expect(await input.evaluate((field: HTMLInputElement) => field.validity.patternMismatch)).toBe(true);
+  await input.fill("11111111");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("Check the verification code");
+  await input.fill("01234567");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status")).toContainText("Sign in again");
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
